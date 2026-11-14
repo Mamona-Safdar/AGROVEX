@@ -1,0 +1,22 @@
+PROPERTY_FILE,LATITUDE,LONGITUDE,DEPTH_LABEL,RAW_VALUE,UNIT,STATUS
+bulk density 0-5.tif,30.817457945041816,73.44389830508474,As recorded in filename,147,Pending verification,Extracted; metadata verification pending
+bulk density 15=30.tif,30.817457945041816,73.44389830508474,As recorded in filename,151,Pending verification,Extracted; metadata verification pending
+bulk density 5-15 (1).tif,30.817457945041816,73.44389830508474,As recorded in filename,150,Pending verification,Extracted; metadata verification pending
+clay content 0-5.tif,30.817457945041816,73.44389830508474,As recorded in filename,297,Pending verification,Extracted; metadata verification pending
+clay content 15-30.tif,30.817457945041816,73.44389830508474,As recorded in filename,280,Pending verification,Extracted; metadata verification pending
+clay content 5-15.tif,30.817457945041816,73.44389830508474,As recorded in filename,292,Pending verification,Extracted; metadata verification pending
+nitrogen 0-5 (1).tif,30.817457945041816,73.44389830508474,As recorded in filename,112,Pending verification,Extracted; metadata verification pending
+nitrogen 15-30.tif,30.817457945041816,73.44389830508474,As recorded in filename,75,Pending verification,Extracted; metadata verification pending
+nitrogen 5-15.tif,30.817457945041816,73.44389830508474,As recorded in filename,90,Pending verification,Extracted; metadata verification pending
+ph water 0-5 (1).tif,30.817457945041816,73.44389830508474,As recorded in filename,79,Pending verification,Extracted; metadata verification pending
+ph water 15-30.tif,30.817457945041816,73.44389830508474,As recorded in filename,80,Pending verification,Extracted; metadata verification pending
+ph water(5-15).tif,30.817457945041816,73.44389830508474,As recorded in filename,79,Pending verification,Extracted; metadata verification pending
+sand 0-5.tif,30.817457945041816,73.44389830508474,As recorded in filename,413,Pending verification,Extracted; metadata verification pending
+sand 15-30.tif,30.817457945041816,73.44389830508474,As recorded in filename,405,Pending verification,Extracted; metadata verification pending
+sand 5-15.tif,30.817457945041816,73.44389830508474,As recorded in filename,406,Pending verification,Extracted; metadata verification pending
+slit 0-5.tif,30.817457945041816,73.44389830508474,As recorded in filename,290,Pending verification,Extracted; metadata verification pending
+slit 15-30 (1.tif,30.817457945041816,73.44389830508474,As recorded in filename,316,Pending verification,Extracted; metadata verification pending
+soil organic carbon 0-5 (1).tif,30.817457945041816,73.44389830508474,As recorded in filename,84,Pending verification,Extracted; metadata verification pending
+soil organic carbon 15-30.tif,30.817457945041816,73.44389830508474,As recorded in filename,57,Pending verification,Extracted; metadata verification pending
+soil organic carbon 5-15.tif,30.817457945041816,73.44389830508474,As recorded in filename,78,Pending verification,Extracted; metadata verification pending
+soil organic carbon stock.tif,30.817457945041816,73.44389830508474,As recorded in filename,24,Pending verification,Extracted; metadata verification pending

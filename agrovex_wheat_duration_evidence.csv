@@ -1,0 +1,5 @@
+CROP,VARIETY,MIN_DAYS,MAX_DAYS,LOCATION,SOURCE,BASIS
+Wheat,General wheat,120,140,Central Punjab,PMD,Normal growing period
+Wheat,Arooj-2022,143,143,Faisalabad,PMD,Sowing to full maturity
+Wheat,Subhani-21,145,155,Punjab,Journal of Agricultural Research,Duration to maturity
+Wheat,Ihsan-2016,170,175,Rainfed Punjab,BARI,Days taken to maturity

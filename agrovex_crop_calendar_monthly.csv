@@ -1,0 +1,27 @@
+CROP,January,February,March,April,May,June,July,August,September,October,November,December
+Arvi,Sowing,"Growth, Sowing",Growth,"Growth, Harvesting",Harvesting,Harvesting,Harvesting,Harvesting,,,,
+BitterGourd,Sowing,Sowing,"Growth, Sowing","Growth, Harvesting",Harvesting,Harvesting,Harvesting,Harvesting,,,,
+BottleGourd,Sowing,Sowing,Sowing,"Harvesting, Sowing",Harvesting,Harvesting,Harvesting,,,,,
+Carrot,Harvesting,Harvesting,Harvesting,,,,,,Sowing,Sowing,Sowing,"Harvesting, Sowing"
+Chillies(HB),Sowing,"Growth, Sowing","Growth, Harvesting",Harvesting,Harvesting,Harvesting,Harvesting,Harvesting,Harvesting,Harvesting,Harvesting,
+Chillies(Shimla),Growth,"Growth, Harvesting",Harvesting,Harvesting,,Sowing,Sowing,Sowing,Sowing,Sowing,"Growth, Sowing",Growth
+Cotton,,,,Sowing,Sowing,"Growth, Sowing",Growth,"Growth, Harvesting",Harvesting,Harvesting,Harvesting,
+Gram + Masoor,"Growth, Harvesting",Harvesting,Harvesting,,,,,,Sowing,Sowing,"Growth, Sowing",Growth
+LadyFinger,Sowing,Sowing,"Growth, Sowing","Growth, Harvesting",Harvesting,Harvesting,Harvesting,,,,,
+Maize (A),,,,,Sowing,Sowing,"Growth, Sowing",Growth,"Growth, Harvesting",Harvesting,Harvesting,Harvesting
+Maize (S),Sowing,Sowing,"Growth, Sowing","Growth, Harvesting",Harvesting,Harvesting,,,,,,
+Matter(G),Harvesting,Harvesting,,,,,,,Sowing,Sowing,"Growth, Harvesting, Sowing",Harvesting
+Moong + Mash,,,,Sowing,Sowing,"Growth, Sowing",Growth,"Growth, Harvesting",Harvesting,Harvesting,,
+Musk Melon,Sowing,"Growth, Sowing","Growth, Harvesting",Harvesting,Harvesting,Harvesting,,,,,,
+Onion,Sowing,"Growth, Sowing","Growth, Harvesting",Harvesting,,,,,,,,
+Potato(A),"Growth, Harvesting",Harvesting,Harvesting,,,,,Sowing,Sowing,"Growth, Sowing",Growth,Growth
+Potato(S),,Sowing,Sowing,"Growth, Sowing","Growth, Harvesting",Harvesting,Harvesting,,,,,
+Pumpkin,Sowing,Sowing,"Growth, Sowing","Growth, Harvesting",Harvesting,Harvesting,Harvesting,Harvesting,,,,
+Rice,,,,,Sowing,Sowing,"Growth, Sowing","Growth, Harvesting",Harvesting,Harvesting,Harvesting,
+Spinach,Harvesting,Harvesting,,,,,Sowing,Sowing,Sowing,"Harvesting, Sowing",Harvesting,Harvesting
+Sugarcane,Harvesting,"Harvesting, Sowing","Growth, Sowing",Growth,Growth,Growth,Growth,Growth,Growth,Growth,"Growth, Harvesting",Harvesting
+Tinda,,Sowing,Sowing,Sowing,"Harvesting, Sowing",Harvesting,Harvesting,Harvesting,,,,
+Tomato,Sowing,"Growth, Sowing",Growth,"Growth, Harvesting",Harvesting,Harvesting,Harvesting,,,,,
+Turnip,Harvesting,Harvesting,Harvesting,,,,Sowing,Sowing,Sowing,Sowing,"Harvesting, Sowing",Harvesting
+Water Melon,Sowing,"Growth, Sowing","Growth, Harvesting",Harvesting,Harvesting,Harvesting,,,,,,
+Wheat,Growth,Growth,"Growth, Harvesting",Harvesting,Harvesting,,,,Sowing,Sowing,Sowing,Sowing

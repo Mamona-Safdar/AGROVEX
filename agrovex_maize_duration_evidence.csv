@@ -1,0 +1,5 @@
+CROP,VARIETY,SEASON,MIN_DAYS,MAX_DAYS,LOCATION,SOURCE,BASIS,NOTES
+Maize,MMRI-Yellow,Spring,115,115,Central Punjab,"Journal of Agricultural Research, 2012",Reported days to maturity,75 days to flowering; maturity starting point not explicitly stated
+Maize,MMRI-Yellow,Autumn,100,100,Central Punjab,"Journal of Agricultural Research, 2012",Reported days to maturity,60 days to flowering; maturity starting point not explicitly stated
+Maize,Not specified,Spring,115,120,Punjab,Pakistan Journal of Botany research study,Seasonal maturity range,"General seasonal estimate, not variety-specific"
+Maize,Not specified,Autumn,100,105,Punjab,Pakistan Journal of Botany research study,Seasonal maturity range,"General seasonal estimate, not variety-specific"

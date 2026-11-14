@@ -1,0 +1,3 @@
+CROP,VARIETY,MIN_DAYS,MAX_DAYS,LOCATION,SOURCE,BASIS,NOTES
+Cotton,Not specified,134,134,"Faisalabad, Punjab","Pakistan Meteorological Department, 2024",Emergence to maturity,Observed crop duration in 2024 report
+Cotton,Historical cotton observations,145,145,"Okara, Punjab","Scientific study, 1980-2015",Sowing to 90% physiological maturity,Approximate difference between reported average day-of-year values

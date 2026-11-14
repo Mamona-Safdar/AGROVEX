@@ -1,0 +1,32 @@
+{
+  "name": "AGROVEX Okara Crop Suitability Screener",
+  "model_type": "transparent_rule_based_ranking",
+  "supervised_training_performed": false,
+  "training_reason": "No farm-season crop outcome labels (yield/success/profit) in audited files",
+  "location": "Okara, Punjab, Pakistan",
+  "target_planting_month": "November",
+  "data_sources": [
+    "agrovex_crop_requirements.csv",
+    "agrovex_crop_calendar_monthly.csv",
+    "okara_nasa_power_yearly_monthly_2016_2025.csv",
+    "okara_soil_depth_summary.csv"
+  ],
+  "rules": {
+    "eligibility": "Source calendar must mark the entry as Sowing in target month",
+    "climate_indicator": "Share of calendar Growth/Harvesting monthly mean temperatures inside source min/max range",
+    "soil_indicator": "Conservative text compatibility against estimated 0-5 cm texture class",
+    "score_weights": {
+      "CLIMATE": 0.6,
+      "SOIL": 0.4
+    },
+    "water_requirement_used": false,
+    "ec_used": false
+  },
+  "limitations": [
+    "Not trained or validated against crop yield or profit outcomes",
+    "Climate is a 2016-2025 gridded monthly normal, not a forecast",
+    "Soil is a modeled nearby pixel, not a field laboratory test",
+    "Calendar is regional and crop-name aliases are explicitly flagged",
+    "Score is a screening index, not a probability or guaranteed best crop"
+  ]
+}
