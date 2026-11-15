@@ -33,6 +33,63 @@ DATA_FILES = {
     "soil_suitability": ROOT / "Soil suitability table 2.csv",
 }
 
+DATA_PROVENANCE = [
+    {
+        "dataset": "location",
+        "source_name": "OpenStreetMap Nominatim Search API; © OpenStreetMap contributors",
+        "source_product": "Cached Okara city place lookup",
+        "data_type": "Geocoded representative place reference, not a farm survey or field coordinate",
+        "temporal_basis": "Place lookup rechecked 2026-11-15; OSM place records may change.",
+        "spatial_basis": "30.8091281, 73.4493301; applies to the Okara city reference only.",
+        "verification_status": "ODbL 1.0 attribution applies; coordinates are not suitable for farm-specific claims.",
+    },
+    {
+        "dataset": "climate",
+        "source_name": "NASA POWER",
+        "source_product": "okara_nasa_power_yearly_monthly_2016_2025.csv",
+        "data_type": "Gridded/derived meteorological estimates, not farm weather-station observations",
+        "temporal_basis": "Daily source summarized by year and month for 2016-2025; the screener averages available years by month.",
+        "spatial_basis": "Okara reference point; parameter-specific grids. Grid metadata is not retained in the active summary.",
+        "verification_status": "Existing summary is separate from the new raw-response and collection-manifest pipeline.",
+    },
+    {
+        "dataset": "soil",
+        "source_name": "Existing project soil rasters (attributed to SoilGrids in project notes; not independently verified)",
+        "source_product": "okara_soil_depth_summary.csv and source raster files in content/",
+        "data_type": "Modeled soil-property predictions, not laboratory measurements",
+        "temporal_basis": "Static prediction; model vintage is unknown.",
+        "spatial_basis": "Nearby raster pixel; raw profile CSV records 30.8174579, 73.4438983. Raster resolution and metadata remain unverified.",
+        "verification_status": "Source attribution, units, prediction quantile, depth metadata, and pixel mapping require verification.",
+    },
+    {
+        "dataset": "crop_calendar",
+        "source_name": "Existing AGROVEX Punjab crop calendar",
+        "source_product": "agrovex_crop_calendar_monthly.csv",
+        "data_type": "Regional crop timing reference, not exact farm sowing dates",
+        "temporal_basis": "Monthly activity labels; source edition/reference period is unknown.",
+        "spatial_basis": "Reported Punjab regional scope; original source citation and coverage require verification.",
+        "verification_status": "Provisional local reference; original source, edition, and licence are not established in the repository.",
+    },
+    {
+        "dataset": "crop_requirements",
+        "source_name": "Existing AGROVEX crop requirement reference table",
+        "source_product": "agrovex_crop_requirements.csv",
+        "data_type": "Crop reference norms, not observed field outcomes",
+        "temporal_basis": "Reference period and crop-stage basis are not established for each value.",
+        "spatial_basis": "Reported Punjab reference scope; individual row sources require verification.",
+        "verification_status": "Original citations and several unit/period definitions require verification; water norms are not scored.",
+    },
+    {
+        "dataset": "rotation",
+        "source_name": "AGROVEX supplied rotation practice table",
+        "source_product": "Rotation practice table 1.csv",
+        "data_type": "Documented reference sequences, not farm-by-year observed crop histories",
+        "temporal_basis": "Sequence stage and sowing window are provided; source publication period is not established.",
+        "spatial_basis": "Regional reference systems; original publication/source citation requires verification.",
+        "verification_status": "Small reference corpus; last-to-first transitions are explicit model assumptions.",
+    },
+]
+
 # Calendar-to-norm aliases are explicit because source crop names do not all match.
 CALENDAR_ALIASES = {
     "gram + masoor": ("Gram", "Composite Gram + Masoor calendar mapped to Gram; uncertain"),
@@ -240,14 +297,21 @@ def recommendation_for(payload: RecommendationRequest) -> dict:
         "Prototype ranking uses source crop norms, a regional calendar, gridded climate normals, and modeled soil estimates.",
         "Not trained or validated against Okara farm outcomes; scores are relative screening indices, not probabilities.",
         "Rotation and soil-system tables describe reference cropping systems, not guaranteed field outcomes.",
+        "Source/version/licence verification is incomplete for the active crop calendar, crop norms, rotation table, and soil rasters; see data_provenance.",
+        "The active climate summary does not contain its native grid metadata or a link to the raw response and collection manifest.",
         "Water requirement periods and EC interpretation are unverified and are not scored.",
     ]
     return {
         "location": "Okara, Punjab, Pakistan",
         "planting_month": month_name,
         "soil_texture_used": selected_texture,
-        "soil_texture_source": "farmer input" if payload.soil_texture != "Use Okara estimate" else "nearby SoilGrids estimate",
+        "soil_texture_source": (
+            "farmer input"
+            if payload.soil_texture != "Use Okara estimate"
+            else "provisional nearby modeled raster; SoilGrids attribution and metadata unverified"
+        ),
         "irrigation": payload.irrigation,
+        "data_provenance": DATA_PROVENANCE,
         "summary": summary,
         "recommendations": ranked,
         "rotation_guidance": rotations,

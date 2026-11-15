@@ -8,7 +8,7 @@ This README is written for teammates who need to run, understand, demonstrate, o
 
 - **Frontend:** React 18 and Vite, in `frontend/`.
 - **Backend:** FastAPI application in `api.py`.
-- **Crop screening:** Transparent, rules-based ranking using the crop calendar, reference crop requirements, climate summaries, and soil texture.
+- **Crop screening:** Transparent, rules-based ranking using the crop calendar, reference crop requirements, climate summaries, and soil texture. The API and report expose the source type and verification status of these inputs.
 - **Rotation guidance:** An empirical transition-frequency model trained from the supplied rotation practice CSV, enriched with soil statistics and system-level soil-property shares.
 - **Data location:** CSV and Excel files in the project root.
 - **Current scope:** Okara-focused screening and educational decision support. It is not a validated yield, profit, or autonomous agronomy prediction system.
@@ -93,6 +93,18 @@ AGROVEX/
 ├── train_rotation_model.py                # Reproducible training command
 ├── agrovex_rotation_model.json             # Trained model artifact
 ├── prepare_rotation_csvs.py                # Optional Excel-to-runtime-CSV refresh
+├── collect_nasa_power.py                   # Verified NASA POWER daily climate collector
+├── run_pipeline.py                         # International pipeline and manual-import CLI
+├── agrovex_pipeline/                       # Registry, validation, orchestration, and source adapters
+├── requirements-pipeline.txt               # Pipeline-only dependencies
+├── metadata/
+│   ├── locations.csv                       # Stable location IDs and coordinate provenance
+│   ├── source_registry.csv                 # Source assessments and implementation gates
+│   ├── variable_dictionary.csv              # Canonical units, aliases and validation rules
+│   └── canonical_schemas.json               # Processed dataset and manifest contracts
+├── data/
+│   ├── raw/                                 # Preserved source responses by run
+│   └── processed/                           # Canonical datasets by category and run
 ├── model.ipynb                            # Data audit and explanation of crop screening
 ├── AGROVEX_Rotation_Feature_Engineering.ipynb # Rotation data exploration/feature work
 ├── AGROVEX_DATA.ipynb                     # Project data exploration notebook
@@ -107,6 +119,61 @@ AGROVEX/
 Other CSVs in the root provide detailed crop calendars, crop-duration evidence, soil profiles, climate profiles, and supporting data. The API's current input files are explicitly listed in `DATA_FILES` in `api.py`. The similarly named root file `crop_requirements.csv` is a blank placeholder; the active requirements table is `agrovex_crop_requirements.csv`.
 
 The notebooks document exploration and model reasoning; the running web service executes `api.py`. Running a notebook is not required to start the application.
+
+## Auditable international data pipeline
+
+The standalone pipeline distinguishes automated global datasets from regional/national references and manual evidence. `metadata/source_registry.csv` records the source strategy and assessment status. A collector must not be added for a source whose access method, terms, units, coverage, and operational suitability have not been verified. Pending sources are not silently substituted. Automated collectors currently exist for NASA POWER and WoSIS; SoilGrids is diagnostic-only and requires verification before canonicalization.
+
+The initial location, `PK-OKARA-REGION-001`, is the existing geocoded Okara city reference point (30.8091281, 73.4493301), not a farm coordinate and not a uniform representation of Pakistan or all of Punjab. Add additional stable location IDs rather than reusing it for other administrative areas or farms. Farm coordinates require valid coordinates and permission.
+
+Processed records follow the category contracts in `metadata/canonical_schemas.json`; source-specific data is retained separately under `data/raw/`. The central variable dictionary in `metadata/variable_dictionary.csv` keeps source aliases and original units visible. `metadata/source_coverage.csv` records availability per location/source, including access failures and sources requiring verification or manual import. Missing values remain missing and receive quality flags; they are never converted to zero. Native spatial/temporal resolution and data type (including modeled prediction versus observation) remain explicit.
+
+### NASA POWER first demonstration
+
+The official NASA POWER daily point endpoint and its documentation were checked on 2026-11-15. An unauthenticated three-day request for the registered Okara point returned HTTP 200 with T2M/T2M_MAX/T2M_MIN in degrees Celsius and PRECTOTCORR in mm/day. The collector requests local solar time (LST); this is not the same as the civil `Asia/Karachi` timezone. NASA POWER is gridded/derived meteorological data, not a farm weather station. See the `nasa_power_daily` row in the source registry for access restrictions, limitations, attribution, and fallback policy.
+
+From the project root, collect a date range and validate the returned daily records:
+
+```powershell
+python collect_nasa_power.py `
+  --location-id PK-OKARA-REGION-001 `
+  --start-date 2016-01-01 `
+  --end-date 2025-12-31
+```
+
+The command preserves the original response as JSON under `data/raw/nasa_power_daily/`, writes long-form canonical climate rows under `data/processed/climate/`, and appends the run result to `metadata/collection_manifest.csv`. It exits with an explicit error and records a failed manifest entry if the request, units, or schema validation fails. Missing source values are retained as null and marked `passed_with_missing` / `partially_available`, not changed to zero. Reruns have unique run IDs and do not overwrite prior responses.
+
+### Source verification and current gates
+
+- **NASA POWER — `live_verified`:** the daily point API returned HTTP 200 for a three-day Okara request, producing 12 canonical rows with zero missing values. Its grids are parameter-specific; this is gridded meteorological data, not a farm station.
+- **WoSIS — `live_verified`, partial spatial coverage:** the official WFS advertises result paging; live `STARTINDEX` requests returned distinct pages. A paginated Okara-area run retrieved 159 clay layer records across 20 profiles, with zero missing values and no out-of-bbox records. The query returned 86 distinct observed depth intervals in the run metrics. Pagination is not transaction-safe, and point-profile density cannot establish complete area coverage, so the result remains `partially_available`. Per-record profile/layer IDs, dates, licenses, methods, and positional uncertainty are retained.
+- **SoilGrids — `requires_verification`:** an actual 9x8 EPSG:4326 WCS GeoTIFF was retrieved at the documented 250 m grid. The official capabilities abstract describes clay in per mille, while `DescribeCoverage` reports `W.m-2.Sr-1`; the TIFF also lacks a nodata tag. No canonical soil values are emitted until these conflicts are resolved. The REST API remains paused according to its official documentation.
+- **AgERA5 and ERA5-Land — `pending_assessment`:** official dataset pages describe different products and time conventions. CDS API use requires an account/token and manual dataset-terms acceptance. No authenticated sample download was performed.
+- **FAOSTAT — `pending_assessment`:** the official frontend documents a guest-token API; the guest-token request returned HTTP 403 from this environment, and no statistics were retrieved.
+- **GAEZ v5:** the official portal observed during this assessment identifies itself as GAEZ v4. GAEZ v5 access is therefore pending verification; v4 will not be substituted silently.
+- **HWSD v2.2, AQUASTAT, GMIA, crop calendars, national sources, and research references:** remain pending until an exact product/access method, licence, units, and coverage are verified. No collector is claimed for these sources.
+
+Crop requirements/calendars, agricultural statistics, water, and rotation categories can be imported as canonical CSVs with provenance, licence, applicability, and validation fields. This is an import capability, not evidence that a specific source or dataset has been verified. Imported rows from pending sources remain `requires_verification`.
+
+### International pipeline use
+
+The pipeline uses registered location IDs; live source retrieval has only been verified for the Okara reference point. Run these commands from the project root:
+
+```powershell
+# One location and one source
+python -B run_pipeline.py --location-id PK-OKARA-REGION-001 --source nasa_power
+
+# All sources: implemented collectors run; pending/manual sources are reported, not claimed as collected
+python -B run_pipeline.py --location-id PK-OKARA-REGION-001 --source all
+
+# Multiple registered locations and selected sources
+python -B run_pipeline.py --location-ids PK-OKARA-REGION-001 IN-LUDHIANA-001 --source nasa_power wosis
+
+# Plan the same collection without network requests or collection-file writes
+python -B run_pipeline.py --location-id PK-OKARA-REGION-001 --source all --dry-run
+```
+
+The multiple-location example requires registering `IN-LUDHIANA-001` first. Use `--register-location-file` to register a validated JSON location record. Each actual source/location collection has its own run ID; raw responses are preserved under `data/raw/`, canonical outputs under `data/processed/`, and status is recorded in the manifest and coverage registry. Source outcomes distinguish `succeeded`, `partial`, `unavailable_data`, `access_failure`, `failed`, `skipped`, and `manual_import_required`. A dry run validates locations and source selection but does not append a run log.
 
 ## Requirements
 
@@ -212,7 +279,7 @@ Example request body:
 }
 ```
 
-The response contains `summary`, `recommendations`, `rotation_guidance`, `rotation_model_info`, selected soil context, and `warnings`. With the supplied training CSV available, `rotation_guidance` includes exact matches or an explicitly labeled nearest-window fallback for every valid month, even if the previous crop is blank or unknown.
+The response contains `summary`, `recommendations`, `rotation_guidance`, `rotation_model_info`, selected soil context, `data_provenance`, and `warnings`. The report shows the data type, spatial/temporal basis, and verification state of the current inputs. With the supplied training CSV available, `rotation_guidance` includes exact matches or an explicitly labeled nearest-window fallback for every valid month, even if the previous crop is blank or unknown.
 
 To retrain after changing `Rotation practice table 1.csv`, run from the project root:
 
