@@ -1,6 +1,6 @@
 # AGROVEX — Crop Planning and Rotation Decision Support
 
-AGROVEX is a prototype web application for exploring crop options and reference crop-rotation systems for a farmer's planned planting month. It is focused on Okara, Punjab, Pakistan. A farmer enters a few field details, and the application returns a ranked crop shortlist plus rotation-system guidance, supporting soil summaries, and charts.
+AGROVEX is a prototype web application for exploring crop options and reference crop-rotation systems for a farmer's planned planting month. Recommendations are resolved from an active registered location and that location's data profile. Pakistan-wide reference data is the fallback for any Pakistani city; Punjab and Peshawar Valley profiles override it where available.
 
 This README is written for teammates who need to run, understand, demonstrate, or extend the project.
 
@@ -11,7 +11,7 @@ This README is written for teammates who need to run, understand, demonstrate, o
 - **Crop screening:** Transparent, rules-based ranking using the crop calendar, reference crop requirements, climate summaries, and soil texture. The API and report expose the source type and verification status of these inputs.
 - **Rotation guidance:** An empirical transition-frequency model trained from the supplied rotation practice CSV, enriched with soil statistics and system-level soil-property shares.
 - **Data location:** CSV and Excel files in the project root.
-- **Current scope:** Okara-focused screening and educational decision support. It is not a validated yield, profit, or autonomous agronomy prediction system.
+- **Current scope:** Location-aware screening and educational decision support. It is not a validated yield, profit, or autonomous agronomy prediction system.
 
 ## What the application does
 
@@ -19,15 +19,16 @@ This README is written for teammates who need to run, understand, demonstrate, o
 
 The interface asks for:
 
-1. **Planned sowing month** — used to find crops and rotation stages whose source calendar or practice-table sowing window includes that month.
-2. **Soil texture** — either choose a texture or use the approximate Okara soil estimate.
-3. **Irrigation reliability** — displayed as context; it is not currently a model score.
-4. **Previous crop (optional)** — used to find rotation sequences where the following crop is listed for the selected month.
-5. **Recent soil test (yes/no)** — shown as context and a caution; the interface does not currently collect individual lab measurements.
+1. **Registered location** — the API lists active locations with verified coordinates and resolves the matching dataset profile.
+2. **Planned sowing month** — used to find crops and rotation stages whose source calendar or practice-table sowing window includes that month.
+3. **Soil texture** — either choose a texture or use the selected location's configured soil profile when available.
+4. **Irrigation reliability** — displayed as context; it is not currently a model score.
+5. **Previous crop (optional)** — used to find rotation sequences where the following crop is listed for the selected month.
+6. **Recent soil test (yes/no)** — shown as context and a caution; the interface does not currently collect individual lab measurements.
 
 ### Crop shortlist
 
-The API screens source-calendar crop entries for sowing activity in the selected month. It maps eligible calendar names to the crop-requirements table using exact names and a small, explicit alias list. Each eligible crop receives:
+The API screens source-calendar crop entries for sowing activity in the selected month, using the calendar and crop requirements mapped to the selected location. It maps eligible calendar names to the crop-requirements table using exact names and a small, explicit alias list. Each eligible crop receives:
 
 - **Climate fit:** the proportion of relevant monthly climate normals that fall inside the crop's minimum and maximum reference temperature range. Relevant months are taken from the crop's calendar entries marked for growth or harvesting.
 - **Soil fit:** a coarse match between the selected/estimated soil-texture class and the soil-texture wording in the crop-requirements table. Unknown texture is left unscored.
@@ -37,7 +38,7 @@ Results include the crop name, source calendar entry, screening score, climate a
 
 ### Crop rotation and soil-system context
 
-The rotation model trains from `Rotation practice table 1.csv`. It learns crop-to-crop transition counts from the five listed cropping systems, then ranks transitions using the reported previous crop and planned month. If there is no exact previous-crop match, it uses month-matched systems; if the month is not represented, it returns the nearest upcoming sowing window. As a final guarantee, the populated source model returns at least one reference option. A nearest-window fallback is explicitly labeled and should not be read as a crop to sow immediately in a month the source does not support.
+The rotation model trains from the practice CSV mapped to the selected location. The Punjab reference uses the supplied five-system table; the Peshawar Valley profile uses three small University of Agriculture Peshawar research-farm sequences. If there is no exact previous-crop match, it uses month-matched systems; if the month is not represented, it returns the nearest upcoming sowing window. A nearest-window fallback is explicitly labeled and should not be read as a crop to sow immediately in a month the source does not support.
 
 The workbook contains 11 crop stages across five systems. Six consecutive transitions are explicitly listed in the sequences. The model also adds five end-to-start transition candidates under an explicit repeating-cycle assumption; those wraparound links are marked separately in results. The soil-statistics table's sample counts are not treated as crop-sequence training examples because they do not provide repeated field-by-year crop histories.
 
@@ -81,6 +82,10 @@ AGROVEX/
 ├── requirements-api.txt                  # Python API dependencies
 ├── agrovex_crop_requirements.csv          # Crop norms used by crop screening
 ├── agrovex_crop_calendar_monthly.csv      # Monthly crop activity calendar
+├── pakistan_crop_calendar.csv             # Pakistan-wide fallback calendar
+├── pakistan_rotation_practices.csv        # National crop-system examples
+├── peshawar_valley_crop_calendar.csv      # Peshawar Valley local calendar
+├── peshawar_valley_rotation_practices.csv # Peshawar research-farm sequences
 ├── okara_nasa_power_yearly_monthly_2016_2025.csv # Climate observations/summary inputs
 ├── okara_soil_depth_summary.csv           # Soil profile used for the approximate texture
 ├── Rotation practice table 1.csv          # Normalized crop sequences and field practices
@@ -91,7 +96,8 @@ AGROVEX/
 ├── Soil_Suitability table 2.xlsx            # Original soil suitability workbook
 ├── rotation_model.py                      # Transition model fit and inference
 ├── train_rotation_model.py                # Reproducible training command
-├── agrovex_rotation_model.json             # Trained model artifact
+├── metadata/location_data.json              # Country, region, and location data mappings
+├── models/rotation/                         # Location-specific trained model artifacts
 ├── prepare_rotation_csvs.py                # Optional Excel-to-runtime-CSV refresh
 ├── collect_nasa_power.py                   # Verified NASA POWER daily climate collector
 ├── run_pipeline.py                         # International pipeline and manual-import CLI
@@ -116,7 +122,11 @@ AGROVEX/
     └── dist/                              # Generated production frontend bundle
 ```
 
-Other CSVs in the root provide detailed crop calendars, crop-duration evidence, soil profiles, climate profiles, and supporting data. The API's current input files are explicitly listed in `DATA_FILES` in `api.py`. The similarly named root file `crop_requirements.csv` is a blank placeholder; the active requirements table is `agrovex_crop_requirements.csv`.
+Other CSVs in the root provide detailed crop calendars, crop-duration evidence, soil profiles, climate profiles, and supporting data. Runtime datasets are mapped by country, region, or location in `metadata/location_data.json`, with more specific profiles taking precedence. Pakistani cities without a local profile use the broad national crop calendar and crop-system examples; the report shows the reference scope. The Peshawar Valley calendar currently covers wheat, maize, and lentil; its broad crop requirement ranges are provisional screening proxies, not KP cultivar recommendations. Its rotation data is a small research-farm trial. National and regional rotation references are examples, not city-specific farm histories. The similarly named root file `crop_requirements.csv` is a blank placeholder; the active profiles use `agrovex_crop_requirements.csv`. The root `agrovex_rotation_model.json` is a legacy artifact and is no longer loaded by the API.
+
+The planner now supports the same flow from the UI: search for a city or district, select the place result, and AGROVEX registers its representative coordinates before running the NASA POWER collection pipeline for ten complete calendar years. The collected response is retained under `data/raw/`, normalized climate rows under `data/processed/`, and collection status in the manifests. Place results are geocoded reference points, not farm coordinates.
+
+For code-based setup, register verified coordinates in `metadata/locations.csv`; the CLI is available through `run_pipeline.py`. National, regional, and location-specific crop and rotation datasets are resolved in that order from `metadata/location_data.json`; more specific profiles override broader ones. Climate and soil remain location-specific, with climate supplied by the pipeline and soil available only when a reviewed local profile is mapped. The national calendar is a broad fallback, not a claim that every crop is suitable in every city.
 
 The notebooks document exploration and model reasoning; the running web service executes `api.py`. Running a notebook is not required to start the application.
 
@@ -124,7 +134,7 @@ The notebooks document exploration and model reasoning; the running web service 
 
 The standalone pipeline distinguishes automated global datasets from regional/national references and manual evidence. `metadata/source_registry.csv` records the source strategy and assessment status. A collector must not be added for a source whose access method, terms, units, coverage, and operational suitability have not been verified. Pending sources are not silently substituted. Automated collectors currently exist for NASA POWER and WoSIS; SoilGrids is diagnostic-only and requires verification before canonicalization.
 
-The initial location, `PK-OKARA-REGION-001`, is the existing geocoded Okara city reference point (30.8091281, 73.4493301), not a farm coordinate and not a uniform representation of Pakistan or all of Punjab. Add additional stable location IDs rather than reusing it for other administrative areas or farms. Farm coordinates require valid coordinates and permission.
+The initial location, `PK-OKARA-REGION-001`, is the existing geocoded Okara city reference point (30.8091281, 73.4493301), not a farm coordinate and not a uniform representation of Pakistan or all of Punjab. Selecting other places creates separate stable location IDs rather than reusing the Okara point. Farm coordinates require separate valid coordinates and permission.
 
 Processed records follow the category contracts in `metadata/canonical_schemas.json`; source-specific data is retained separately under `data/raw/`. The central variable dictionary in `metadata/variable_dictionary.csv` keeps source aliases and original units visible. `metadata/source_coverage.csv` records availability per location/source, including access failures and sources requiring verification or manual import. Missing values remain missing and receive quality flags; they are never converted to zero. Native spatial/temporal resolution and data type (including modeled prediction versus observation) remain explicit.
 
@@ -207,7 +217,7 @@ cd D:\AI\AgroVex\AGROVEX
 .\.venv\Scripts\python.exe -m uvicorn api:app --reload
 ```
 
-The API should be available at `http://127.0.0.1:8000`. Open `http://127.0.0.1:8000/docs` to inspect and try the interactive FastAPI documentation. The health endpoint is `http://127.0.0.1:8000/api/health`.
+The API should be available at `http://127.0.0.1:8000`. Open `http://127.0.0.1:8000/docs` to inspect and try the interactive FastAPI documentation. The health endpoint is `http://127.0.0.1:8000/api/health`; `GET /api/locations` lists active, verified locations, `POST /api/locations/search` searches places, and `POST /api/locations/select` registers the chosen place and starts its climate collection.
 
 ### 2. Install and start the frontend
 
@@ -271,8 +281,9 @@ Example request body:
 
 ```json
 {
+  "location_id": "PK-OKARA-REGION-001",
   "planting_month": "November",
-  "soil_texture": "Use Okara estimate",
+  "soil_texture": "Use location estimate",
   "irrigation": "Canal / reliable",
   "soil_tested": false,
   "previous_crop": "Rice"
@@ -287,7 +298,7 @@ To retrain after changing `Rotation practice table 1.csv`, run from the project 
 .\.venv\Scripts\python.exe train_rotation_model.py
 ```
 
-This writes `agrovex_rotation_model.json`. The API checks the source CSV hash and fits in memory from the current CSV if the saved artifact is missing or stale, so a source update does not leave the service serving an out-of-date model.
+This writes a location-specific artifact under `models/rotation/`. Use `--location-id` to train another registered location. The API checks the mapped source CSV hash and fits in memory from that location's current source if the artifact is missing or stale, so a source update does not leave the service serving an out-of-date model.
 
 PowerShell example while the API is running:
 
@@ -323,7 +334,7 @@ To develop and validate a learned predictor, collect reliable records with field
 
 ## Limitations to communicate in a demo
 
-- Results are specific to the currently configured Okara region and available reference datasets.
+- Results use the selected registered location and only the datasets mapped to it; missing regional references remain unavailable.
 - Crop scores are relative compatibility screens. They are not calibrated probabilities, yield forecasts, or profit estimates.
 - Soil texture may come from a nearby modeled estimate. A field soil test is more reliable.
 - Irrigation is collected but is not scored. The current data does not support a validated water-balance comparison.

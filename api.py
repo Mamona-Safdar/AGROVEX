@@ -1,4 +1,4 @@
-"""Local API for the AGROVEX Okara crop-suitability screening prototype.
+"""Location-aware API for AGROVEX crop-suitability screening.
 
 This is a transparent rules-based shortlist, not a supervised ML model or yield forecast.
 """
@@ -6,89 +6,51 @@ from __future__ import annotations
 
 import hashlib
 import json
+import csv
+import math
+import re
+import threading
+import time
+import urllib.error
+import urllib.parse
+import urllib.request
+import uuid
+from datetime import date, datetime, timezone
 from pathlib import Path
 from typing import Literal
 
 import pandas as pd
+import pycountry
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 from rotation_model import fit_rotation_model, predict_rotation
+from agrovex_pipeline.location_data import load_location_data_profile
+from agrovex_pipeline.orchestration import run_pipeline
+from agrovex_pipeline.registry import register_location
 
 ROOT = Path(__file__).resolve().parent
-ROTATION_MODEL_FILE = ROOT / "agrovex_rotation_model.json"
 MONTHS = [
     "January", "February", "March", "April", "May", "June",
     "July", "August", "September", "October", "November", "December",
 ]
 MONTH_TO_NUM = {month: i + 1 for i, month in enumerate(MONTHS)}
+NOMINATIM_ENDPOINT = "https://nominatim.openstreetmap.org/search"
+NOMINATIM_USER_AGENT = "AGROVEX/1.1 (interactive agricultural location selection)"
+_GEOCODER_LOCK = threading.Lock()
+_GEOCODER_LAST_REQUEST = 0.0
+_GEOCODER_CACHE: dict[str, tuple[float, list[dict]]] = {}
+_PLACE_SELECTIONS: dict[str, dict] = {}
+CLIMATE_NORMAL_START = date(2016, 1, 1)
+CLIMATE_NORMAL_END = date(datetime.now(timezone.utc).year - 1, 12, 31)
 
-DATA_FILES = {
-    "requirements": ROOT / "agrovex_crop_requirements.csv",
-    "calendar": ROOT / "agrovex_crop_calendar_monthly.csv",
-    "climate": ROOT / "okara_nasa_power_yearly_monthly_2016_2025.csv",
-    "soil": ROOT / "okara_soil_depth_summary.csv",
-    "rotation": ROOT / "Rotation practice table 1.csv",
-    "soil_statistics": ROOT / "Soil statistics table 3.csv",
-    "soil_suitability": ROOT / "Soil suitability table 2.csv",
-}
 
-DATA_PROVENANCE = [
-    {
-        "dataset": "location",
-        "source_name": "OpenStreetMap Nominatim Search API; © OpenStreetMap contributors",
-        "source_product": "Cached Okara city place lookup",
-        "data_type": "Geocoded representative place reference, not a farm survey or field coordinate",
-        "temporal_basis": "Place lookup rechecked 2026-11-15; OSM place records may change.",
-        "spatial_basis": "30.8091281, 73.4493301; applies to the Okara city reference only.",
-        "verification_status": "ODbL 1.0 attribution applies; coordinates are not suitable for farm-specific claims.",
-    },
-    {
-        "dataset": "climate",
-        "source_name": "NASA POWER",
-        "source_product": "okara_nasa_power_yearly_monthly_2016_2025.csv",
-        "data_type": "Gridded/derived meteorological estimates, not farm weather-station observations",
-        "temporal_basis": "Daily source summarized by year and month for 2016-2025; the screener averages available years by month.",
-        "spatial_basis": "Okara reference point; parameter-specific grids. Grid metadata is not retained in the active summary.",
-        "verification_status": "Existing summary is separate from the new raw-response and collection-manifest pipeline.",
-    },
-    {
-        "dataset": "soil",
-        "source_name": "Existing project soil rasters (attributed to SoilGrids in project notes; not independently verified)",
-        "source_product": "okara_soil_depth_summary.csv and source raster files in content/",
-        "data_type": "Modeled soil-property predictions, not laboratory measurements",
-        "temporal_basis": "Static prediction; model vintage is unknown.",
-        "spatial_basis": "Nearby raster pixel; raw profile CSV records 30.8174579, 73.4438983. Raster resolution and metadata remain unverified.",
-        "verification_status": "Source attribution, units, prediction quantile, depth metadata, and pixel mapping require verification.",
-    },
-    {
-        "dataset": "crop_calendar",
-        "source_name": "Existing AGROVEX Punjab crop calendar",
-        "source_product": "agrovex_crop_calendar_monthly.csv",
-        "data_type": "Regional crop timing reference, not exact farm sowing dates",
-        "temporal_basis": "Monthly activity labels; source edition/reference period is unknown.",
-        "spatial_basis": "Reported Punjab regional scope; original source citation and coverage require verification.",
-        "verification_status": "Provisional local reference; original source, edition, and licence are not established in the repository.",
-    },
-    {
-        "dataset": "crop_requirements",
-        "source_name": "Existing AGROVEX crop requirement reference table",
-        "source_product": "agrovex_crop_requirements.csv",
-        "data_type": "Crop reference norms, not observed field outcomes",
-        "temporal_basis": "Reference period and crop-stage basis are not established for each value.",
-        "spatial_basis": "Reported Punjab reference scope; individual row sources require verification.",
-        "verification_status": "Original citations and several unit/period definitions require verification; water norms are not scored.",
-    },
-    {
-        "dataset": "rotation",
-        "source_name": "AGROVEX supplied rotation practice table",
-        "source_product": "Rotation practice table 1.csv",
-        "data_type": "Documented reference sequences, not farm-by-year observed crop histories",
-        "temporal_basis": "Sequence stage and sowing window are provided; source publication period is not established.",
-        "spatial_basis": "Regional reference systems; original publication/source citation requires verification.",
-        "verification_status": "Small reference corpus; last-to-first transitions are explicit model assumptions.",
-    },
-]
+class LocationSearchRequest(BaseModel):
+    query: str = Field(min_length=3, max_length=120)
+
+
+class LocationSelectionRequest(BaseModel):
+    selection_token: str
 
 # Calendar-to-norm aliases are explicit because source crop names do not all match.
 CALENDAR_ALIASES = {
@@ -98,7 +60,7 @@ CALENDAR_ALIASES = {
 }
 SCORE_WEIGHTS = {"climate": 0.60, "soil": 0.40}
 
-app = FastAPI(title="AGROVEX Okara Crop Screener", version="1.0.0")
+app = FastAPI(title="AGROVEX Location-Aware Crop Screener", version="1.1.0")
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["http://localhost:5173", "http://127.0.0.1:5173"],
@@ -109,37 +71,44 @@ app.add_middleware(
 
 
 class RecommendationRequest(BaseModel):
+    location_id: str | None = None
     planting_month: str
     soil_texture: Literal[
-        "Use Okara estimate", "Clay", "Silty clay", "Clay loam", "Silt loam",
+        "Use location estimate", "Clay", "Silty clay", "Clay loam", "Silt loam",
         "Loam", "Sandy loam", "Sandy clay loam", "Sand", "Other / unsure",
-    ] = "Use Okara estimate"
+    ] = "Use location estimate"
     irrigation: Literal["Canal / reliable", "Tube well", "Rain-fed / limited", "Not sure"] = "Not sure"
     soil_tested: bool = False
     previous_crop: str = Field(default="", max_length=80)
 
 
-def load_project_data() -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame, pd.DataFrame]:
-    missing = [str(path) for path in DATA_FILES.values() if not path.is_file()]
-    if missing:
-        raise FileNotFoundError("Required AGROVEX data file(s) missing: " + ", ".join(missing))
+def load_project_data(location_id: str | None = None) -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame, pd.DataFrame]:
+    location = _registered_location(location_id)
+    profile = _location_profile(location)
+    requirements_path = _profile_file(profile, "crop_requirements")
+    calendar_path = _profile_file(profile, "crop_calendar")
+    soil_path = _profile_file(profile, "soil_profile")
+    requirements = pd.read_csv(requirements_path) if requirements_path else pd.DataFrame()
+    calendar = pd.read_csv(calendar_path) if calendar_path else pd.DataFrame()
+    climate, _ = _location_climate(location["location_id"], profile)
+    soil = pd.read_csv(soil_path) if soil_path else pd.DataFrame(columns=["DEPTH", "Clay", "Sand", "Silt"])
 
-    requirements = pd.read_csv(DATA_FILES["requirements"])
-    calendar = pd.read_csv(DATA_FILES["calendar"])
-    climate = pd.read_csv(DATA_FILES["climate"])
-    soil = pd.read_csv(DATA_FILES["soil"])
-
-    requirements["CROP"] = requirements["CROP"].astype(str).str.strip()
-    requirements["CROP_KEY"] = requirements["CROP"].str.casefold()
+    if not requirements.empty:
+        requirements["CROP"] = requirements["CROP"].astype(str).str.strip()
+        requirements["CROP_KEY"] = requirements["CROP"].str.casefold()
     for col in ("MIN_TEMP", "MAX_TEMP"):
-        requirements[col] = pd.to_numeric(requirements[col], errors="coerce")
-    calendar["CROP"] = calendar["CROP"].astype(str).str.strip()
-    soil["DEPTH"] = soil["DEPTH"].astype(str).str.strip()
+        if col in requirements:
+            requirements[col] = pd.to_numeric(requirements[col], errors="coerce")
+    if "CROP" in calendar:
+        calendar["CROP"] = calendar["CROP"].astype(str).str.strip()
+    if "DEPTH" in soil:
+        soil["DEPTH"] = soil["DEPTH"].astype(str).str.strip()
     for col in ("Clay", "Sand", "Silt"):
         if col in soil:
             soil[col] = pd.to_numeric(soil[col], errors="coerce")
     for col in ("YEAR", "MONTH", "AVG_TEMP"):
-        climate[col] = pd.to_numeric(climate[col], errors="coerce")
+        if col in climate:
+            climate[col] = pd.to_numeric(climate[col], errors="coerce")
 
     return requirements, calendar, climate, soil
 
@@ -164,7 +133,7 @@ def estimate_texture(soil: pd.DataFrame) -> str:
 def soil_fit(requirement_text: str, texture: str) -> tuple[float | None, str]:
     text = str(requirement_text).casefold()
     normalized = texture.casefold()
-    if normalized in {"use okara estimate", "other / unsure", "unknown"}:
+    if normalized in {"use location estimate", "other / unsure", "unknown"}:
         return None, "Soil texture is unknown; fit was not scored"
     if "all soil" in text:
         return 85.0, "Source says most soils except heavy soil; compatibility is approximate"
@@ -182,29 +151,317 @@ def soil_fit(requirement_text: str, texture: str) -> tuple[float | None, str]:
     return 0.0, "No matching soil-texture alternative in source norms"
 
 
+def _registered_location(location_id: str | None) -> dict[str, str]:
+    with (ROOT / "metadata" / "locations.csv").open(encoding="utf-8-sig", newline="") as stream:
+        locations = {row["location_id"]: row for row in csv.DictReader(stream) if row.get("location_id")}
+    if not location_id:
+        location_id = next((key for key, row in locations.items() if row.get("status", "").casefold() == "active"), "")
+    record = locations.get(location_id)
+    if record is None:
+        raise ValueError(f"Unknown location: {location_id}")
+    if record.get("status", "").casefold() != "active":
+        raise ValueError(f"Location is not active: {location_id}")
+    if not record.get("coordinate_verification_status", "").startswith("verified_"):
+        raise ValueError(f"Location coordinates are not verified: {location_id}")
+    try:
+        latitude, longitude = float(record["latitude"]), float(record["longitude"])
+    except (KeyError, ValueError) as exc:
+        raise ValueError(f"Location coordinates are invalid: {location_id}") from exc
+    if not (-90 <= latitude <= 90 and -180 <= longitude <= 180):
+        raise ValueError(f"Location coordinates are outside valid ranges: {location_id}")
+    return {field: str(value or "").strip() for field, value in record.items()}
+
+
+def _location_label(location: dict[str, str]) -> str:
+    parts = [location.get("locality", ""), location.get("district", ""),
+             location.get("administrative_region", ""), location.get("country", "")]
+    return ", ".join(dict.fromkeys(part.strip() for part in parts if part and part.strip()))
+
+
+def _location_profile(location: dict[str, str]) -> dict:
+    return load_location_data_profile(location, ROOT / "metadata" / "location_data.json")
+
+
+def _slug(value: str) -> str:
+    return "-".join(re.findall(r"[a-z0-9]+", value.casefold()))[:48] or "place"
+
+
+def _location_record_from_geocoder(item: dict) -> dict[str, str] | None:
+    address = item.get("address") or {}
+    country_code_2 = str(address.get("country_code", "")).upper()
+    country = pycountry.countries.get(alpha_2=country_code_2)
+    if not country:
+        return None
+    locality = next((address.get(key, "") for key in (
+        "city", "town", "village", "municipality", "hamlet", "suburb",
+    ) if address.get(key)), "")
+    administrative_region = next((address.get(key, "") for key in (
+        "state", "region", "state_district", "province", "county",
+    ) if address.get(key)), "")
+    district = next((address.get(key, "") for key in (
+        "county", "state_district", "district", "municipality",
+    ) if address.get(key) and address.get(key) != administrative_region), "")
+    if not locality:
+        place_type = str(item.get("type", "")).casefold()
+        if place_type in {"city", "town", "village", "municipality", "hamlet"}:
+            locality = str(item.get("name", ""))
+    if not (locality or district or administrative_region):
+        return None
+    try:
+        latitude, longitude = float(item["lat"]), float(item["lon"])
+    except (KeyError, TypeError, ValueError):
+        return None
+    if not (math.isfinite(latitude) and math.isfinite(longitude)
+            and -90 <= latitude <= 90 and -180 <= longitude <= 180):
+        return None
+    osm_type = str(item.get("osm_type", "place")).casefold()
+    osm_id = str(item.get("osm_id", item.get("place_id", "")))
+    base_name = locality or district or administrative_region
+    location_id = f"{country.alpha_3}-{_slug(base_name)}-{osm_type}-{_slug(osm_id)}"
+    return {
+        "location_id": location_id,
+        "country": country.name,
+        "country_code_iso3": country.alpha_3,
+        "administrative_region": str(administrative_region),
+        "district": str(district),
+        "locality": str(locality),
+        "latitude": format(latitude, ".10g"),
+        "longitude": format(longitude, ".10g"),
+        "location_type": "representative_place_reference",
+        "agro_ecological_zone": "",
+        "elevation_m": "",
+        "irrigation_context": "",
+        "timezone": "",
+        "coordinate_source": (
+            f"OpenStreetMap Nominatim selected place {osm_type}/{osm_id}; "
+            "coordinates represent a place centroid, not a farm (© OpenStreetMap contributors, ODbL 1.0)"
+        ),
+        "coordinate_verification_status": "verified_place_reference",
+        "status": "active",
+    }
+
+
+def _search_nominatim(query: str) -> list[dict]:
+    global _GEOCODER_LAST_REQUEST
+    normalized_query = " ".join(query.split()).casefold()
+    now = time.time()
+    with _GEOCODER_LOCK:
+        cached = _GEOCODER_CACHE.get(normalized_query)
+        if cached and now - cached[0] < 3600:
+            return cached[1]
+        wait_seconds = 1.05 - (time.monotonic() - _GEOCODER_LAST_REQUEST)
+        if wait_seconds > 0:
+            time.sleep(wait_seconds)
+        parameters = urllib.parse.urlencode({
+            "q": query.strip(), "format": "jsonv2", "addressdetails": 1,
+            "limit": 6, "accept-language": "en",
+        })
+        request = urllib.request.Request(
+            f"{NOMINATIM_ENDPOINT}?{parameters}",
+            headers={"Accept": "application/json", "User-Agent": NOMINATIM_USER_AGENT},
+        )
+        _GEOCODER_LAST_REQUEST = time.monotonic()
+        # Bound external lookup latency so the API and UI do not appear stuck.
+        with urllib.request.urlopen(request, timeout=7) as response:
+            payload = json.loads(response.read().decode("utf-8"))
+        results = []
+        for item in payload if isinstance(payload, list) else []:
+            record = _location_record_from_geocoder(item)
+            if not record:
+                continue
+            token = str(uuid.uuid4())
+            _PLACE_SELECTIONS[token] = record
+            results.append({
+                "selection_token": token,
+                "location_id": record["location_id"],
+                "label": str(item.get("display_name", _location_label(record))),
+                "latitude": record["latitude"],
+                "longitude": record["longitude"],
+                "place_type": str(item.get("type", "place")),
+            })
+        _GEOCODER_CACHE[normalized_query] = (time.time(), results)
+        return results
+
+
+def _existing_place(record: dict[str, str]) -> dict[str, str] | None:
+    with (ROOT / "metadata" / "locations.csv").open(encoding="utf-8-sig", newline="") as stream:
+        existing = list(csv.DictReader(stream))
+    for location in existing:
+        if location.get("location_id") == record["location_id"]:
+            return _registered_location(location["location_id"])
+        same_admin = all(
+            location.get(key, "").strip().casefold() == record.get(key, "").strip().casefold()
+            for key in ("country_code_iso3", "administrative_region")
+        )
+        for key in ("district", "locality"):
+            existing_value = location.get(key, "").strip().casefold()
+            candidate_value = record.get(key, "").strip().casefold()
+            if existing_value and candidate_value and existing_value != candidate_value:
+                same_admin = False
+                break
+        try:
+            close_coordinates = (
+                abs(float(location["latitude"]) - float(record["latitude"])) <= 0.03
+                and abs(float(location["longitude"]) - float(record["longitude"])) <= 0.03
+            )
+        except (KeyError, ValueError):
+            close_coordinates = False
+        if same_admin and close_coordinates and location.get("status", "").casefold() == "active":
+            return _registered_location(location.get("location_id"))
+    return None
+
+
+def _has_location_climate(location: dict[str, str], profile: dict) -> bool:
+    if _profile_file(profile, "climate_summary"):
+        return True
+    manifest_path = ROOT / "metadata" / "collection_manifest.csv"
+    if not manifest_path.is_file():
+        return False
+    with manifest_path.open(encoding="utf-8-sig", newline="") as stream:
+        for row in csv.DictReader(stream):
+            if (row.get("location_id") != location["location_id"]
+                    or row.get("source_id") != "nasa_power_daily"
+                    or row.get("validation_status") not in {"passed", "passed_partial", "passed_with_missing"}
+                    or not (ROOT / (row.get("processed_file_path") or "")).is_file()):
+                continue
+            try:
+                range_start, range_end = row.get("requested_date_range", "").split("/", 1)
+                if date.fromisoformat(range_start) <= CLIMATE_NORMAL_START and date.fromisoformat(range_end) >= CLIMATE_NORMAL_END:
+                    return True
+            except ValueError:
+                continue
+    return False
+
+
+def _profile_file(profile: dict, key: str) -> Path | None:
+    relative_path = profile.get(key)
+    if not relative_path:
+        return None
+    path = (ROOT / relative_path).resolve()
+    if ROOT.resolve() not in path.parents:
+        raise ValueError(f"Configured {key} path must stay inside the project")
+    return path if path.is_file() else None
+
+
+def _source_provenance(profile: dict, key: str, dataset: str, path: Path | None) -> dict:
+    custom = profile.get("provenance", {}).get(key, {})
+    if not custom:
+        return {
+            "dataset": dataset,
+            "source_name": "Unspecified mapped source",
+            "source_product": str(path.relative_to(ROOT)) if path else "",
+            "data_type": "Mapped project dataset; data type is not configured.",
+            "temporal_basis": "Not configured.",
+            "spatial_basis": "Not configured.",
+            "verification_status": "Add source, scope, units, and verification details to metadata/location_data.json.",
+        }
+    return {
+        "dataset": dataset,
+        "source_name": custom.get("source_name", "Unspecified mapped source"),
+        "source_product": custom.get("source_product") or (str(path.relative_to(ROOT)) if path else ""),
+        "source_urls": custom.get("source_urls", []),
+        "data_type": custom.get("data_type", "Mapped project dataset; data type is not configured."),
+        "temporal_basis": custom.get("temporal_basis", "Not configured."),
+        "spatial_basis": custom.get("spatial_basis", "Not configured."),
+        "verification_status": custom.get(
+            "verification_status",
+            "Add source, scope, units, and verification details to metadata/location_data.json.",
+        ),
+    }
+
+
+def _location_climate(location_id: str, profile: dict) -> tuple[pd.DataFrame, dict | None]:
+    """Use collected canonical climate for this location, then its configured summary fallback."""
+    manifest_path = ROOT / "metadata" / "collection_manifest.csv"
+    collected = []
+    if manifest_path.is_file():
+        with manifest_path.open(encoding="utf-8-sig", newline="") as stream:
+            for row in csv.DictReader(stream):
+                if (row.get("location_id") == location_id
+                        and row.get("source_id") == "nasa_power_daily"
+                        and row.get("validation_status") in {"passed", "passed_partial", "passed_with_missing"}):
+                    path = ROOT / (row.get("processed_file_path") or "")
+                    if path.is_file():
+                        try:
+                            frame = pd.read_csv(path)
+                            if {"observation_date", "variable", "value"}.issubset(frame.columns):
+                                collected.append(frame)
+                        except (OSError, pd.errors.ParserError):
+                            continue
+    if collected:
+        climate = pd.concat(collected, ignore_index=True)
+        climate = climate.loc[climate["variable"].eq("air_temperature_2m_mean")].copy()
+        climate["observation_date"] = pd.to_datetime(climate["observation_date"], errors="coerce")
+        climate["AVG_TEMP"] = pd.to_numeric(climate["value"], errors="coerce")
+        climate = climate.dropna(subset=["observation_date", "AVG_TEMP"])
+        climate["MONTH"] = climate["observation_date"].dt.month
+        climate["YEAR"] = climate["observation_date"].dt.year
+        climate = climate.drop_duplicates(["observation_date"], keep="last")
+        complete_months = climate.groupby(["YEAR", "MONTH"]).size()
+        complete_months = complete_months[complete_months >= 20].index
+        climate = climate.set_index(["YEAR", "MONTH"]).loc[complete_months].reset_index()
+        return climate[["YEAR", "MONTH", "AVG_TEMP"]], {
+            "dataset": "climate", "source_name": "NASA POWER",
+            "source_product": "Location-specific canonical collection manifest",
+            "data_type": "Gridded/derived meteorological estimates, not farm weather-station observations",
+            "temporal_basis": "Monthly means calculated from collected daily records; months with fewer than 20 daily values are excluded.",
+            "spatial_basis": f"Registered location {location_id}; source grid is parameter-specific.",
+            "verification_status": "Loaded from validated canonical pipeline outputs for this location.",
+        }
+    fallback_path = _profile_file(profile, "climate_summary")
+    if fallback_path:
+        climate = pd.read_csv(fallback_path)
+        provenance = _source_provenance(profile, "climate", "climate", fallback_path)
+        provenance["spatial_basis"] = provenance.get("spatial_basis") or f"Configured reference for registered location {location_id}."
+        return climate, provenance
+    return pd.DataFrame(columns=["YEAR", "MONTH", "AVG_TEMP"]), None
+
+
 def recommendation_for(payload: RecommendationRequest) -> dict:
+    location = _registered_location(payload.location_id)
+    profile = _location_profile(location)
+    requirements_path = _profile_file(profile, "crop_requirements")
+    calendar_path = _profile_file(profile, "crop_calendar")
+    soil_path = _profile_file(profile, "soil_profile")
+    rotation_path = _profile_file(profile, "rotation_practices")
+    soil_statistics_path = _profile_file(profile, "rotation_soil_statistics")
+    soil_suitability_path = _profile_file(profile, "rotation_soil_suitability")
     month_name = payload.planting_month.strip().title()
     if month_name not in MONTH_TO_NUM:
         raise ValueError(f"Choose a valid month: {', '.join(MONTHS)}")
     target_month = MONTH_TO_NUM[month_name]
 
     try:
-        requirements, calendar, climate, soil = load_project_data()
-        rotation_table = pd.read_csv(DATA_FILES["rotation"])
-        soil_stats = pd.read_csv(DATA_FILES["soil_statistics"], header=None)
-        soil_suitability = pd.read_csv(DATA_FILES["soil_suitability"])
+        requirements, calendar, climate, soil = load_project_data(location["location_id"])
+        climate, climate_provenance = _location_climate(location["location_id"], profile)
+        rotation_table = pd.read_csv(rotation_path) if rotation_path else pd.DataFrame()
+        soil_stats = pd.read_csv(soil_statistics_path, header=None) if soil_statistics_path else pd.DataFrame()
+        soil_suitability = pd.read_csv(soil_suitability_path) if soil_suitability_path else pd.DataFrame()
     except (OSError, ImportError, pd.errors.ParserError, ValueError) as exc:
         raise RuntimeError(f"Could not load AGROVEX data: {exc}") from exc
 
     climate_normals = climate.groupby("MONTH", as_index=False).agg(AVG_TEMP=("AVG_TEMP", "mean"))
     climate_normals["MONTH"] = climate_normals["MONTH"].astype(int)
+    if "YEAR" in climate:
+        years_by_month = climate.groupby("MONTH")["YEAR"].nunique()
+        usable_months = years_by_month[years_by_month >= 3].index
+        climate_normals = climate_normals[climate_normals["MONTH"].isin(usable_months)]
+    climate_normals_available = not climate_normals.empty
     estimated_soil = estimate_texture(soil)
-    selected_texture = estimated_soil if payload.soil_texture == "Use Okara estimate" else payload.soil_texture
+    selected_texture = estimated_soil if payload.soil_texture == "Use location estimate" else payload.soil_texture
+
+    local_reference_scope = bool(profile.get("crop_reference_scope") and calendar_path and requirements_path)
 
     # Build unique crop mappings, keeping source calendar entry and any alias warning.
-    requirements_by_key = requirements.set_index("CROP_KEY", drop=False)
+    if not requirements.empty:
+        requirements["CROP"] = requirements["CROP"].astype(str).str.strip()
+        requirements["CROP_KEY"] = requirements["CROP"].str.casefold()
+        requirements_by_key = requirements.set_index("CROP_KEY", drop=False)
+    else:
+        requirements_by_key = pd.DataFrame()
     mappings: list[dict] = []
-    for source_crop in calendar["CROP"].dropna().astype(str).unique():
+    for source_crop in (calendar["CROP"].dropna().astype(str).unique()
+                        if local_reference_scope and "CROP" in calendar else []):
         source_key = source_crop.casefold()
         if source_key in requirements_by_key.index:
             target_key = source_key
@@ -281,62 +538,105 @@ def recommendation_for(payload: RecommendationRequest) -> dict:
             "reasons": cautions,
         })
 
-    ranked.sort(key=lambda item: (-1 if item["score"] is None else -item["score"], item["crop"]))
-    if not ranked:
+    ranked.sort(key=lambda item: (item["score"] is None, -(item["score"] or 0), item["crop"]))
+    if not local_reference_scope:
+        summary = "Crop calendar and requirements are not configured for this location."
+    elif not ranked:
         summary = f"The source crop calendar has no mapped candidate marked for sowing in {month_name}."
+    elif all(item["score"] is None for item in ranked):
+        summary = f"Crop calendar candidates are available for {month_name}, but local climate and soil evidence is insufficient to rank them."
     else:
         summary = (
             f"{ranked[0]['crop']} is the highest-ranked screening candidate for {month_name} "
             "under the provided inputs. This is not a validated yield or profit prediction."
         )
 
-    rotation_model = load_rotation_model(rotation_table)
-    rotations = build_rotation_guidance(rotation_model, soil_stats, soil_suitability,
-                                        payload.previous_crop.strip(), month_name, selected_texture)
+    rotation_model = load_rotation_model(rotation_table, rotation_path, location["location_id"]) if rotation_path and not rotation_table.empty else None
+    rotations = (build_rotation_guidance(rotation_model, soil_stats, soil_suitability,
+                                         payload.previous_crop.strip(), month_name, selected_texture)
+                 if rotation_model and profile.get("rotation_reference_scope") else [])
     warnings = [
-        "Prototype ranking uses source crop norms, a regional calendar, gridded climate normals, and modeled soil estimates.",
-        "Not trained or validated against Okara farm outcomes; scores are relative screening indices, not probabilities.",
-        "Rotation and soil-system tables describe reference cropping systems, not guaranteed field outcomes.",
+        "Crop and rotation references are loaded only from files explicitly mapped to the selected location in metadata/location_data.json.",
+        "Climate data is location-specific when a validated collection exists; otherwise climate fit is left unscored rather than borrowed from another location.",
+        "If no soil profile is mapped for this location, soil fit remains unscored unless the farmer provides a texture.",
         "Source/version/licence verification is incomplete for the active crop calendar, crop norms, rotation table, and soil rasters; see data_provenance.",
-        "The active climate summary does not contain its native grid metadata or a link to the raw response and collection manifest.",
         "Water requirement periods and EC interpretation are unverified and are not scored.",
     ]
+    data_provenance = []
+    if calendar_path:
+        data_provenance.append(_source_provenance(profile, "crop_calendar", "crop_calendar", calendar_path))
+    if requirements_path:
+        data_provenance.append(_source_provenance(profile, "crop_requirements", "crop_requirements", requirements_path))
+    if rotation_path:
+        data_provenance.append(_source_provenance(profile, "rotation", "rotation", rotation_path))
+    data_provenance.append({
+        "dataset": "location", "source_name": location["coordinate_source"],
+        "source_product": location["location_id"],
+        "data_type": f"{location['location_type']} reference, not a farm survey",
+        "temporal_basis": "Registered location reference.",
+        "spatial_basis": f"{location['latitude']}, {location['longitude']}",
+        "verification_status": location["coordinate_verification_status"],
+    })
+    if climate_provenance:
+        data_provenance.append(climate_provenance)
+    if soil_path:
+        data_provenance.append(_source_provenance(profile, "soil", "soil", soil_path))
+
     return {
-        "location": "Okara, Punjab, Pakistan",
+        "location_id": location["location_id"],
+        "location": _location_label(location),
         "planting_month": month_name,
+        "crop_reference_scope": profile.get("crop_reference_scope", ""),
+        "rotation_reference_scope": profile.get("rotation_reference_scope", ""),
         "soil_texture_used": selected_texture,
         "soil_texture_source": (
             "farmer input"
-            if payload.soil_texture != "Use Okara estimate"
-            else "provisional nearby modeled raster; SoilGrids attribution and metadata unverified"
+            if payload.soil_texture != "Use location estimate"
+            else ("provisional nearby modeled raster; SoilGrids attribution and metadata unverified"
+                  if soil_path else "unavailable for this location")
         ),
         "irrigation": payload.irrigation,
-        "data_provenance": DATA_PROVENANCE,
+        "data_provenance": data_provenance,
         "summary": summary,
         "recommendations": ranked,
         "rotation_guidance": rotations,
-        "rotation_model_info": {
+        "reference_availability": {
+            "crop": local_reference_scope,
+            "rotation": bool(rotation_model and profile.get("rotation_reference_scope")),
+            "climate": climate_normals_available,
+            "soil": soil_path is not None,
+        },
+        "rotation_model_info": ({
             "type": rotation_model["model_type"],
             "training_system_count": rotation_model["training_system_count"],
             "training_transition_count": rotation_model["training_transition_count"],
             "listed_adjacent_transition_count": rotation_model["listed_adjacent_transition_count"],
             "assumed_cycle_wrap_count": rotation_model["assumed_cycle_wrap_count"],
-        },
-        "warnings": warnings,
+        } if rotation_model else {"type": "unavailable", "training_system_count": 0, "training_transition_count": 0}),
+        "warnings": warnings + ([] if local_reference_scope else ["No crop calendar and crop requirements are mapped to this location; crop recommendations are unavailable."])
+                   + ([] if rotation_model and profile.get("rotation_reference_scope") else ["No rotation reference is mapped to this location; rotation recommendations are unavailable."]),
     }
 
 
-def load_rotation_model(rotation_table: pd.DataFrame) -> dict:
+def load_rotation_model(rotation_table: pd.DataFrame, rotation_path: Path | None = None,
+                        location_id: str | None = None) -> dict:
     """Load the trained artifact when it matches the source; otherwise fit in memory."""
-    source_hash = hashlib.sha256(DATA_FILES["rotation"].read_bytes()).hexdigest()
-    if ROTATION_MODEL_FILE.is_file():
+    if rotation_path is None:
+        raise ValueError("A location-mapped rotation source path is required")
+    source_hash = hashlib.sha256(rotation_path.read_bytes()).hexdigest()
+    safe_id = "".join(char if char.isalnum() or char in "-_" else "_" for char in (location_id or "default"))
+    artifact_path = ROOT / "models" / "rotation" / f"{safe_id}.json"
+    if artifact_path.is_file():
         try:
-            artifact = json.loads(ROTATION_MODEL_FILE.read_text(encoding="utf-8"))
-            if artifact.get("source_sha256") == source_hash:
+            artifact = json.loads(artifact_path.read_text(encoding="utf-8"))
+            if artifact.get("source_sha256") == source_hash and artifact.get("location_id") == location_id:
                 return artifact
         except (OSError, json.JSONDecodeError):
             pass
-    model = fit_rotation_model(rotation_table)
+    location = _registered_location(location_id)
+    location_label = _location_label(location)
+    model = fit_rotation_model(rotation_table, location_label=location_label,
+                               source_name=str(rotation_path.relative_to(ROOT)))
     model["source_sha256"] = source_hash
     return model
 
@@ -361,7 +661,7 @@ def build_rotation_guidance(rotation_model: dict, soil_stats: pd.DataFrame,
 
 def soil_texture_system_share(system: str, soil_texture: str, table: pd.DataFrame) -> float | None:
     """Read source share for a matching texture category; used as contextual tie-break only."""
-    if table.empty or not soil_texture or soil_texture.casefold() in {"use okara estimate", "other / unsure", "unknown"}:
+    if table.empty or not soil_texture or soil_texture.casefold() in {"use location estimate", "other / unsure", "unknown"}:
         return None
     headers = [str(value).strip() for value in table.columns]
     abbrev = system.rsplit("(", 1)[-1].rstrip(") ").strip().casefold() if "(" in system else ""
@@ -425,13 +725,91 @@ def soil_system_suitability(system: str, table: pd.DataFrame) -> list[dict]:
 
 @app.get("/api/health")
 def health():
-    return {"status": "ok", "location": "Okara, Punjab, Pakistan", "model_type": "rules-based crop screening with empirical rotation transitions"}
+    return {"status": "ok", "model_type": "location-aware rules-based crop screening with empirical rotation transitions"}
+
+
+@app.get("/api/locations")
+def locations():
+    with (ROOT / "metadata" / "locations.csv").open(encoding="utf-8-sig", newline="") as stream:
+        records = list(csv.DictReader(stream))
+    results = []
+    for record in records:
+        try:
+            location = _registered_location(record.get("location_id"))
+        except ValueError:
+            continue
+        results.append({
+            "location_id": location["location_id"],
+            "label": _location_label(location),
+            "country_code_iso3": location["country_code_iso3"],
+            "administrative_region": location["administrative_region"],
+        })
+    return {"locations": results}
+
+
+@app.post("/api/locations/search")
+def search_locations(payload: LocationSearchRequest):
+    try:
+        results = _search_nominatim(payload.query)
+    except urllib.error.HTTPError as exc:
+        raise HTTPException(status_code=502, detail=f"Place search returned HTTP {exc.code}.") from exc
+    except (urllib.error.URLError, TimeoutError) as exc:
+        raise HTTPException(status_code=503, detail=f"Place search is temporarily unavailable: {exc}") from exc
+    except (json.JSONDecodeError, ValueError) as exc:
+        raise HTTPException(status_code=502, detail=f"Place search returned an unreadable response: {exc}") from exc
+    return {
+        "results": results,
+        "attribution": "Place names and points © OpenStreetMap contributors, ODbL 1.0.",
+    }
+
+
+@app.post("/api/locations/select")
+def select_location(payload: LocationSelectionRequest):
+    candidate = _PLACE_SELECTIONS.get(payload.selection_token)
+    if candidate is None:
+        raise HTTPException(status_code=404, detail="That place selection expired. Search again.")
+    location = _existing_place(candidate)
+    is_new = location is None
+    try:
+        if is_new:
+            location = register_location(candidate, ROOT / "metadata" / "locations.csv")
+        profile = _location_profile(location)
+        if _has_location_climate(location, profile):
+            collection = {"status": "already_available", "message": "Climate data is already available for this place."}
+        else:
+            end_date = CLIMATE_NORMAL_END
+            start_date = CLIMATE_NORMAL_START
+            run = run_pipeline(
+                location_id=location["location_id"],
+                source_name="nasa_power_daily",
+                start_date=start_date,
+                end_date=end_date,
+                root=ROOT,
+            )
+            collection = {
+                "status": run["status"],
+                "date_range": run["requested_date_range"],
+                "sources": run["sources"],
+            }
+    except (OSError, ValueError, RuntimeError) as exc:
+        raise HTTPException(status_code=500, detail=f"Could not register the selected place or collect its data: {exc}") from exc
+    return {
+        "location": {
+            "location_id": location["location_id"],
+            "label": _location_label(location),
+            "country_code_iso3": location["country_code_iso3"],
+            "administrative_region": location["administrative_region"],
+        },
+        "registered": is_new,
+        "coordinate_basis": "Representative place point; not a farm coordinate.",
+        "collection": collection,
+    }
 
 
 @app.get("/api/options")
 def options():
     return {"months": MONTHS, "soil_textures": [
-        "Use Okara estimate", "Clay", "Silty clay", "Clay loam", "Silt loam",
+        "Use location estimate", "Clay", "Silty clay", "Clay loam", "Silt loam",
         "Loam", "Sandy loam", "Sandy clay loam", "Sand", "Other / unsure"
     ], "irrigation_options": ["Canal / reliable", "Tube well", "Rain-fed / limited", "Not sure"]}
 

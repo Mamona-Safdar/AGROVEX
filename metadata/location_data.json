@@ -1,0 +1,173 @@
+{
+  "schema_version": "1.0",
+  "countries": {
+    "PAK": {
+      "crop_calendar": "pakistan_crop_calendar.csv",
+      "crop_requirements": "agrovex_crop_requirements.csv",
+      "rotation_practices": "pakistan_rotation_practices.csv",
+      "crop_reference_scope": "Pakistan national major-crop calendar (broad screening fallback; not city-specific)",
+      "rotation_reference_scope": "Pakistan nationally reported cropping-system examples (not city-specific)",
+      "provenance": {
+        "crop_calendar": {
+          "source_name": "FAO GIEWS Pakistan crop calendar; national calendar normalization",
+          "source_product": "pakistan_crop_calendar.csv",
+          "source_urls": ["https://www.fao.org/giews/countrybrief/country/PAK/pdf_archive/PAK_Archive.pdf"],
+          "data_type": "National major-food-crop planting, growth, and harvest windows; broad seasonal references, not local sowing advice",
+          "temporal_basis": "Month-level spans normalized from the FAO GIEWS Pakistan calendar (2025 edition); crop windows vary by province, elevation, cultivar, and irrigation.",
+          "spatial_basis": "Pakistan national aggregate; fallback only where a more specific regional or location calendar is not mapped.",
+          "verification_status": "Source cited; month spans are an AGROVEX transcription of a national overview and do not resolve subnational agro-ecological differences."
+        },
+        "crop_requirements": {
+          "source_name": "AGROVEX crop-level screening norms (shared crop physiology proxy)",
+          "source_product": "agrovex_crop_requirements.csv",
+          "data_type": "Broad crop temperature and soil-texture screening ranges; not province or field recommendations",
+          "temporal_basis": "Crop-level reference values; source period and growth-stage basis are not established.",
+          "spatial_basis": "Pakistan-wide fallback applied to crops in the national calendar; values are not location-specific.",
+          "verification_status": "Provisional proxy. Original row-level citations, units, and suitability thresholds require verification."
+        },
+        "rotation": {
+          "source_name": "Pakistan Agricultural Research Council listed cropping systems",
+          "source_product": "pakistan_rotation_practices.csv",
+          "source_urls": ["https://parc.gov.pk/Detail/MWQ2ZDgzYmEtY2E2Mi00MDU2LWFlMGMtZmUzYjlhZDEzMGEz"],
+          "data_type": "Nationally reported examples: cotton–wheat, rice–wheat, sugarcane–wheat, and maize–wheat; not city-level farm sequences",
+          "temporal_basis": "Crop windows use national calendar spans; exact sequence timing varies by local production system.",
+          "spatial_basis": "Pakistan national examples; use as a broad fallback only when no more local rotation reference is mapped.",
+          "verification_status": "Cropping-system pairings are attributed to PARC. Dates and system order are broad national references; model cycle-wrap transitions are assumptions."
+        }
+      }
+    }
+  },
+  "regions": {
+    "PAK|punjab": {
+      "crop_calendar": "agrovex_crop_calendar_monthly.csv",
+      "crop_requirements": "agrovex_crop_requirements.csv",
+      "rotation_practices": "Rotation practice table 1.csv",
+      "rotation_soil_statistics": "Soil statistics table 3.csv",
+      "rotation_soil_suitability": "Soil suitability table 2.csv",
+      "crop_reference_scope": "Punjab, Pakistan",
+      "rotation_reference_scope": "Punjab, Pakistan",
+      "provenance": {
+        "crop_calendar": {
+          "source_name": "Existing AGROVEX Punjab crop calendar",
+          "source_product": "agrovex_crop_calendar_monthly.csv",
+          "data_type": "Regional crop timing reference, not exact farm sowing dates",
+          "temporal_basis": "Monthly activity labels; source edition/reference period is unknown.",
+          "spatial_basis": "Reported Punjab regional scope; original source citation and coverage require verification.",
+          "verification_status": "Provisional regional reference; original source, edition, and licence are not established in the repository."
+        },
+        "crop_requirements": {
+          "source_name": "Existing AGROVEX crop requirement reference table",
+          "source_product": "agrovex_crop_requirements.csv",
+          "data_type": "Crop reference norms, not observed field outcomes",
+          "temporal_basis": "Reference period and crop-stage basis are not established for each value.",
+          "spatial_basis": "Reported Punjab reference scope; individual row sources require verification.",
+          "verification_status": "Original citations and several unit/period definitions require verification; water norms are not scored."
+        },
+        "rotation": {
+          "source_name": "AGROVEX supplied rotation practice table",
+          "source_product": "Rotation practice table 1.csv",
+          "data_type": "Documented regional sequences, not farm-by-year observed crop histories",
+          "temporal_basis": "Sequence stage and sowing window are provided; source publication period is not established.",
+          "spatial_basis": "Punjab regional reference systems; original publication/source citation requires verification.",
+          "verification_status": "Small regional reference corpus; last-to-first transitions are explicit model assumptions."
+        }
+      }
+    },
+    "PAK|khyber pakhtunkhwa": {
+      "crop_calendar": "peshawar_valley_crop_calendar.csv",
+      "crop_requirements": "agrovex_crop_requirements.csv",
+      "rotation_practices": "peshawar_valley_rotation_practices.csv",
+      "crop_reference_scope": "Peshawar Valley, Khyber Pakhtunkhwa (regional crop calendar; crop norms are broad screening references)",
+      "rotation_reference_scope": "Peshawar Valley research-farm sequences",
+      "provenance": {
+        "crop_calendar": {
+          "source_name": "Government of Khyber Pakhtunkhwa Agriculture Extension; University of Agriculture Peshawar field trial; Peshawar district land-use report",
+          "source_product": "peshawar_valley_crop_calendar.csv",
+          "source_urls": [
+            "https://zarat.kp.gov.pk/assets/uploads/publications/Wheat%20Booklet%202022.pdf",
+            "https://www.pakbs.org/pjbot/PDFs/42%283%29/PJB42%283%291651.pdf",
+            "https://urbanpolicyunit.gkp.pk/wp-content/uploads/2018/03/Final-Peshawar-Landuse-Report-2017.pdf"
+          ],
+          "data_type": "Monthly crop-stage references compiled from KP extension guidance and a Peshawar research-farm trial; not farm-specific planting advice",
+          "temporal_basis": "Wheat and lentil trial timing: first week of November to mid-May; maize trial timing: first week of June to first week of September. Month-level bins are approximate.",
+          "spatial_basis": "Peshawar Valley / Peshawar district; not all agro-ecological zones of Khyber Pakhtunkhwa.",
+          "verification_status": "Sources are cited; calendar month bins are an AGROVEX normalization of source timing, not a government-issued machine-readable calendar."
+        },
+        "crop_requirements": {
+          "source_name": "AGROVEX crop-level screening norms (shared crop physiology proxy)",
+          "source_product": "agrovex_crop_requirements.csv",
+          "data_type": "Broad crop temperature and soil-texture screening ranges; not KP cultivar or field recommendations",
+          "temporal_basis": "Crop-level reference values; source period and growth-stage basis are not established.",
+          "spatial_basis": "Applied only to crops in the Peshawar Valley calendar; values are not location-specific.",
+          "verification_status": "Provisional proxy. Original row-level citations, units, and suitability thresholds require verification; climate/soil fit must be interpreted cautiously."
+        },
+        "rotation": {
+          "source_name": "University of Agriculture Peshawar research-farm crop-sequence trial",
+          "source_product": "peshawar_valley_rotation_practices.csv",
+          "source_urls": [
+            "https://www.pakbs.org/pjbot/PDFs/42%283%29/PJB42%283%291651.pdf"
+          ],
+          "data_type": "Three small experimental crop sequences; not a representative survey of Peshawar farms",
+          "temporal_basis": "Two-year field experiment initiated in 2004; reported sowing/harvest timing is from the trial.",
+          "spatial_basis": "Agricultural University Peshawar research farm, Peshawar Valley.",
+          "verification_status": "Peer-reviewed research source. Small, older experimental reference; cyclic links inferred by the model are labeled assumptions."
+        }
+      }
+    }
+  },
+  "locations": {
+    "PK-OKARA-REGION-001": {
+      "crop_calendar": "agrovex_crop_calendar_monthly.csv",
+      "crop_requirements": "agrovex_crop_requirements.csv",
+      "climate_summary": "okara_nasa_power_yearly_monthly_2016_2025.csv",
+      "soil_profile": "okara_soil_depth_summary.csv",
+      "rotation_practices": "Rotation practice table 1.csv",
+      "rotation_soil_statistics": "Soil statistics table 3.csv",
+      "rotation_soil_suitability": "Soil suitability table 2.csv",
+      "crop_reference_scope": "Punjab, Pakistan",
+      "rotation_reference_scope": "Punjab, Pakistan",
+      "provenance": {
+        "climate": {
+          "source_name": "NASA POWER",
+          "source_product": "okara_nasa_power_yearly_monthly_2016_2025.csv",
+          "data_type": "Gridded/derived meteorological estimates, not farm weather-station observations",
+          "temporal_basis": "Daily source summarized by year and month for 2016-2025; the screener averages available years by month.",
+          "spatial_basis": "Okara reference point; parameter-specific grids. Grid metadata is not retained in the legacy summary.",
+          "verification_status": "Existing summary is separate from the raw-response and collection-manifest pipeline."
+        },
+        "soil": {
+          "source_name": "Existing project soil rasters (attributed to SoilGrids in project notes; not independently verified)",
+          "source_product": "okara_soil_depth_summary.csv and source raster files in content/",
+          "data_type": "Modeled soil-property predictions, not laboratory measurements",
+          "temporal_basis": "Static prediction; model vintage is unknown.",
+          "spatial_basis": "Nearby raster pixel; source profile coordinates and raster metadata require review.",
+          "verification_status": "Source attribution, units, prediction quantile, depth metadata, and pixel mapping require verification."
+        },
+        "crop_calendar": {
+          "source_name": "Existing AGROVEX Punjab crop calendar",
+          "source_product": "agrovex_crop_calendar_monthly.csv",
+          "data_type": "Regional crop timing reference, not exact farm sowing dates",
+          "temporal_basis": "Monthly activity labels; source edition/reference period is unknown.",
+          "spatial_basis": "Reported Punjab regional scope; original source citation and coverage require verification.",
+          "verification_status": "Provisional local reference; original source, edition, and licence are not established in the repository."
+        },
+        "crop_requirements": {
+          "source_name": "Existing AGROVEX crop requirement reference table",
+          "source_product": "agrovex_crop_requirements.csv",
+          "data_type": "Crop reference norms, not observed field outcomes",
+          "temporal_basis": "Reference period and crop-stage basis are not established for each value.",
+          "spatial_basis": "Reported Punjab reference scope; individual row sources require verification.",
+          "verification_status": "Original citations and several unit/period definitions require verification; water norms are not scored."
+        },
+        "rotation": {
+          "source_name": "AGROVEX supplied rotation practice table",
+          "source_product": "Rotation practice table 1.csv",
+          "data_type": "Documented reference sequences, not farm-by-year observed crop histories",
+          "temporal_basis": "Sequence stage and sowing window are provided; source publication period is not established.",
+          "spatial_basis": "Regional reference systems; original publication/source citation requires verification.",
+          "verification_status": "Small reference corpus; last-to-first transitions are explicit model assumptions."
+        }
+      }
+    }
+  }
+}

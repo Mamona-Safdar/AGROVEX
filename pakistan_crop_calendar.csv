@@ -1,0 +1,9 @@
+CROP,January,February,March,April,May,June,July,August,September,October,November,December
+Wheat,,,,Harvesting,Harvesting,,,,,Sowing,"Sowing, Growth","Sowing, Growth"
+Barley,,,,Harvesting,Harvesting,,,,,Sowing,"Sowing, Growth",Growth
+Maize,,,,Sowing,Sowing,"Sowing, Growth","Sowing, Growth",Growth,"Growth, Harvesting",Harvesting,Harvesting,
+Rice,,,,,Sowing,Sowing,"Sowing, Growth",Growth,"Growth, Harvesting","Harvesting, Growth","Harvesting, Growth",Harvesting
+Cotton,,,,,Sowing,Sowing,"Sowing, Growth",Growth,"Growth, Harvesting",Harvesting,Harvesting,Harvesting
+Millet,,,,,,Sowing,Sowing,"Sowing, Growth",Growth,"Growth, Harvesting",Harvesting,
+Sorghum,,,,,,Sowing,Sowing,"Sowing, Growth",Growth,"Growth, Harvesting",Harvesting,Harvesting
+Sugarcane,Sowing,Sowing,Sowing,Growth,Growth,Growth,Growth,Growth,"Growth, Sowing","Growth, Harvesting, Sowing",Harvesting,Harvesting

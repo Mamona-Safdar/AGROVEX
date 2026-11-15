@@ -1,0 +1,686 @@
+{
+  "model_name": "AGROVEX empirical crop-transition recommender",
+  "model_version": 1,
+  "model_type": "empirical transition-frequency model",
+  "region": "Okara, Punjab, Pakistan",
+  "source": "Rotation practice table 1.csv",
+  "cycle_assumption": "Listed system sequences repeat; last stage transitions to first stage.",
+  "training_system_count": 5,
+  "training_stage_count": 11,
+  "training_transition_count": 11,
+  "listed_adjacent_transition_count": 6,
+  "assumed_cycle_wrap_count": 5,
+  "destination_crop_counts": {
+    "wheat": 4,
+    "groundnut": 1,
+    "rice": 1,
+    "fallow wheat": 1,
+    "fallow gram": 1,
+    "moong mash been": 1,
+    "maize": 1,
+    "cotton": 1
+  },
+  "edge_counts": {
+    "groundnut|||wheat": 1,
+    "wheat|||groundnut": 1,
+    "rice|||wheat": 1,
+    "wheat|||rice": 1,
+    "fallow gram|||fallow wheat": 1,
+    "fallow wheat|||fallow gram": 1,
+    "maize|||moong mash been": 1,
+    "moong mash been|||wheat": 1,
+    "wheat|||maize": 1,
+    "cotton|||wheat": 1,
+    "wheat|||cotton": 1
+  },
+  "systems": [
+    {
+      "system": "Groundnut-Wheat (G-W)",
+      "sequence": [
+        {
+          "crop": "Groundnut",
+          "sowing": "15 May-15 Jun",
+          "sowing_months": [
+            5,
+            6
+          ],
+          "tillage": "Deep plowing and harrowing",
+          "fertilization": "40–60 kg P",
+          "irrigation": "Nil",
+          "pest_management": "Aphids and leaf spot control using Insecticide",
+          "harvest": "Late September"
+        },
+        {
+          "crop": "Wheat",
+          "sowing": "Late October to mid-November",
+          "sowing_months": [
+            10,
+            11
+          ],
+          "tillage": "Minimum tillage with seed drilling",
+          "fertilization": "100–120 kg N, 40–60 kg P, 20–40 kg K in deficient soil",
+          "irrigation": "Nil",
+          "pest_management": "Rust control using fungicide",
+          "harvest": "April to May"
+        }
+      ]
+    },
+    {
+      "system": "Rice–Wheat (R-W)",
+      "sequence": [
+        {
+          "crop": "Rice",
+          "sowing": "15 Jun to 15 July",
+          "sowing_months": [
+            6,
+            7
+          ],
+          "tillage": "Puddling and Transplanting",
+          "fertilization": "90–120 kg N, 40–60 kg P, 20–40 kg K and 2kg zinc",
+          "irrigation": "Continuous flooding (2–4 inches) in vegetative stage while reduced at ripening",
+          "pest_management": "Insecticide was used for bacterial leaf blight",
+          "harvest": "October"
+        },
+        {
+          "crop": "Wheat",
+          "sowing": "1st to 15 November",
+          "sowing_months": [
+            11
+          ],
+          "tillage": "Minimum tillage",
+          "fertilization": "100–120 kg N, 50–80 kg P and 20–40 kg K",
+          "irrigation": "3–4 irrigation (tillering and booting stage)",
+          "pest_management": "Insecticides for Aphid and rust management",
+          "harvest": "15 April to 1st May"
+        }
+      ]
+    },
+    {
+      "system": "Fallow-Gram/Wheat (F-G/W)",
+      "sequence": [
+        {
+          "crop": "Fallow Gram",
+          "sowing": "Late October to early November",
+          "sowing_months": [
+            10,
+            11
+          ],
+          "tillage": "Zero tillage",
+          "fertilization": "20–40 kg P",
+          "irrigation": "Nil",
+          "pest_management": "Insecticide used for Pod borer management",
+          "harvest": "March to April"
+        },
+        {
+          "crop": "Fallow Wheat",
+          "sowing": "1st to 15th November",
+          "sowing_months": [
+            11
+          ],
+          "tillage": "Minimum tillage",
+          "fertilization": "60–80 kg N, 20–30 kg P",
+          "irrigation": "Nil",
+          "pest_management": "Insecticides for Aphid and rust management",
+          "harvest": "Late April to May"
+        }
+      ]
+    },
+    {
+      "system": "Mix Cropping (Mix C)",
+      "sequence": [
+        {
+          "crop": "Maize",
+          "sowing": "April",
+          "sowing_months": [
+            4
+          ],
+          "tillage": "Deep tillage and Ridging",
+          "fertilization": "120–150 kg N,60–90 kg P,",
+          "irrigation": "4–5 irrigation",
+          "pest_management": "Insecticide used for stem borer and fall armyworm",
+          "harvest": "May to June"
+        },
+        {
+          "crop": "Moong/Mash been",
+          "sowing": "May to Jun",
+          "sowing_months": [
+            5,
+            6
+          ],
+          "tillage": "Deep tillage, harrow and single planking",
+          "fertilization": "20 kg N, 30 kg P",
+          "irrigation": "2 irrigation 1st for soaking and 2nd at flowering",
+          "pest_management": "Insecticide used for Pod borer, hairy caterpillar",
+          "harvest": "September to mid-October"
+        },
+        {
+          "crop": "Wheat",
+          "sowing": "Late October to Early November",
+          "sowing_months": [
+            10,
+            11
+          ],
+          "tillage": "Minimum tillage with seed drill",
+          "fertilization": "120–140 kg N, 50–80 kg P,",
+          "irrigation": "3–5 irrigation",
+          "pest_management": "Fungicide used for Aphid and rust",
+          "harvest": "Mid-April"
+        }
+      ]
+    },
+    {
+      "system": "Cotton-Wheat (C-W)",
+      "sequence": [
+        {
+          "crop": "Cotton",
+          "sowing": "15 April to May",
+          "sowing_months": [
+            4,
+            5
+          ],
+          "tillage": "Deep plowing and ridges",
+          "fertilization": "150–180 kg N, 60–80 kg P, 50–70 kg K and 2kg boron",
+          "irrigation": "5–6 irrigation",
+          "pest_management": "Integrated pest management and insecticide were used for Pink bollworm and whitefly",
+          "harvest": "September to October"
+        },
+        {
+          "crop": "Wheat",
+          "sowing": "1st – 15th November",
+          "sowing_months": [
+            11
+          ],
+          "tillage": "Minimum tillage with seed drilling",
+          "fertilization": "",
+          "irrigation": "3–4 irrigation",
+          "pest_management": "Fungicide was used for aphid and rust control",
+          "harvest": "April to Early May"
+        }
+      ]
+    }
+  ],
+  "transitions": [
+    {
+      "system": "Groundnut-Wheat (G-W)",
+      "from_crop": "Groundnut",
+      "from_key": "groundnut",
+      "to_crop": "Wheat",
+      "to_key": "wheat",
+      "to_sowing": "Late October to mid-November",
+      "to_sowing_months": [
+        10,
+        11
+      ],
+      "transition_basis": "listed_adjacent_stages",
+      "sequence": [
+        {
+          "crop": "Groundnut",
+          "sowing": "15 May-15 Jun",
+          "sowing_months": [
+            5,
+            6
+          ],
+          "tillage": "Deep plowing and harrowing",
+          "fertilization": "40–60 kg P",
+          "irrigation": "Nil",
+          "pest_management": "Aphids and leaf spot control using Insecticide",
+          "harvest": "Late September"
+        },
+        {
+          "crop": "Wheat",
+          "sowing": "Late October to mid-November",
+          "sowing_months": [
+            10,
+            11
+          ],
+          "tillage": "Minimum tillage with seed drilling",
+          "fertilization": "100–120 kg N, 40–60 kg P, 20–40 kg K in deficient soil",
+          "irrigation": "Nil",
+          "pest_management": "Rust control using fungicide",
+          "harvest": "April to May"
+        }
+      ]
+    },
+    {
+      "system": "Groundnut-Wheat (G-W)",
+      "from_crop": "Wheat",
+      "from_key": "wheat",
+      "to_crop": "Groundnut",
+      "to_key": "groundnut",
+      "to_sowing": "15 May-15 Jun",
+      "to_sowing_months": [
+        5,
+        6
+      ],
+      "transition_basis": "assumed_cycle_wrap",
+      "sequence": [
+        {
+          "crop": "Groundnut",
+          "sowing": "15 May-15 Jun",
+          "sowing_months": [
+            5,
+            6
+          ],
+          "tillage": "Deep plowing and harrowing",
+          "fertilization": "40–60 kg P",
+          "irrigation": "Nil",
+          "pest_management": "Aphids and leaf spot control using Insecticide",
+          "harvest": "Late September"
+        },
+        {
+          "crop": "Wheat",
+          "sowing": "Late October to mid-November",
+          "sowing_months": [
+            10,
+            11
+          ],
+          "tillage": "Minimum tillage with seed drilling",
+          "fertilization": "100–120 kg N, 40–60 kg P, 20–40 kg K in deficient soil",
+          "irrigation": "Nil",
+          "pest_management": "Rust control using fungicide",
+          "harvest": "April to May"
+        }
+      ]
+    },
+    {
+      "system": "Rice–Wheat (R-W)",
+      "from_crop": "Rice",
+      "from_key": "rice",
+      "to_crop": "Wheat",
+      "to_key": "wheat",
+      "to_sowing": "1st to 15 November",
+      "to_sowing_months": [
+        11
+      ],
+      "transition_basis": "listed_adjacent_stages",
+      "sequence": [
+        {
+          "crop": "Rice",
+          "sowing": "15 Jun to 15 July",
+          "sowing_months": [
+            6,
+            7
+          ],
+          "tillage": "Puddling and Transplanting",
+          "fertilization": "90–120 kg N, 40–60 kg P, 20–40 kg K and 2kg zinc",
+          "irrigation": "Continuous flooding (2–4 inches) in vegetative stage while reduced at ripening",
+          "pest_management": "Insecticide was used for bacterial leaf blight",
+          "harvest": "October"
+        },
+        {
+          "crop": "Wheat",
+          "sowing": "1st to 15 November",
+          "sowing_months": [
+            11
+          ],
+          "tillage": "Minimum tillage",
+          "fertilization": "100–120 kg N, 50–80 kg P and 20–40 kg K",
+          "irrigation": "3–4 irrigation (tillering and booting stage)",
+          "pest_management": "Insecticides for Aphid and rust management",
+          "harvest": "15 April to 1st May"
+        }
+      ]
+    },
+    {
+      "system": "Rice–Wheat (R-W)",
+      "from_crop": "Wheat",
+      "from_key": "wheat",
+      "to_crop": "Rice",
+      "to_key": "rice",
+      "to_sowing": "15 Jun to 15 July",
+      "to_sowing_months": [
+        6,
+        7
+      ],
+      "transition_basis": "assumed_cycle_wrap",
+      "sequence": [
+        {
+          "crop": "Rice",
+          "sowing": "15 Jun to 15 July",
+          "sowing_months": [
+            6,
+            7
+          ],
+          "tillage": "Puddling and Transplanting",
+          "fertilization": "90–120 kg N, 40–60 kg P, 20–40 kg K and 2kg zinc",
+          "irrigation": "Continuous flooding (2–4 inches) in vegetative stage while reduced at ripening",
+          "pest_management": "Insecticide was used for bacterial leaf blight",
+          "harvest": "October"
+        },
+        {
+          "crop": "Wheat",
+          "sowing": "1st to 15 November",
+          "sowing_months": [
+            11
+          ],
+          "tillage": "Minimum tillage",
+          "fertilization": "100–120 kg N, 50–80 kg P and 20–40 kg K",
+          "irrigation": "3–4 irrigation (tillering and booting stage)",
+          "pest_management": "Insecticides for Aphid and rust management",
+          "harvest": "15 April to 1st May"
+        }
+      ]
+    },
+    {
+      "system": "Fallow-Gram/Wheat (F-G/W)",
+      "from_crop": "Fallow Gram",
+      "from_key": "fallow gram",
+      "to_crop": "Fallow Wheat",
+      "to_key": "fallow wheat",
+      "to_sowing": "1st to 15th November",
+      "to_sowing_months": [
+        11
+      ],
+      "transition_basis": "listed_adjacent_stages",
+      "sequence": [
+        {
+          "crop": "Fallow Gram",
+          "sowing": "Late October to early November",
+          "sowing_months": [
+            10,
+            11
+          ],
+          "tillage": "Zero tillage",
+          "fertilization": "20–40 kg P",
+          "irrigation": "Nil",
+          "pest_management": "Insecticide used for Pod borer management",
+          "harvest": "March to April"
+        },
+        {
+          "crop": "Fallow Wheat",
+          "sowing": "1st to 15th November",
+          "sowing_months": [
+            11
+          ],
+          "tillage": "Minimum tillage",
+          "fertilization": "60–80 kg N, 20–30 kg P",
+          "irrigation": "Nil",
+          "pest_management": "Insecticides for Aphid and rust management",
+          "harvest": "Late April to May"
+        }
+      ]
+    },
+    {
+      "system": "Fallow-Gram/Wheat (F-G/W)",
+      "from_crop": "Fallow Wheat",
+      "from_key": "fallow wheat",
+      "to_crop": "Fallow Gram",
+      "to_key": "fallow gram",
+      "to_sowing": "Late October to early November",
+      "to_sowing_months": [
+        10,
+        11
+      ],
+      "transition_basis": "assumed_cycle_wrap",
+      "sequence": [
+        {
+          "crop": "Fallow Gram",
+          "sowing": "Late October to early November",
+          "sowing_months": [
+            10,
+            11
+          ],
+          "tillage": "Zero tillage",
+          "fertilization": "20–40 kg P",
+          "irrigation": "Nil",
+          "pest_management": "Insecticide used for Pod borer management",
+          "harvest": "March to April"
+        },
+        {
+          "crop": "Fallow Wheat",
+          "sowing": "1st to 15th November",
+          "sowing_months": [
+            11
+          ],
+          "tillage": "Minimum tillage",
+          "fertilization": "60–80 kg N, 20–30 kg P",
+          "irrigation": "Nil",
+          "pest_management": "Insecticides for Aphid and rust management",
+          "harvest": "Late April to May"
+        }
+      ]
+    },
+    {
+      "system": "Mix Cropping (Mix C)",
+      "from_crop": "Maize",
+      "from_key": "maize",
+      "to_crop": "Moong/Mash been",
+      "to_key": "moong mash been",
+      "to_sowing": "May to Jun",
+      "to_sowing_months": [
+        5,
+        6
+      ],
+      "transition_basis": "listed_adjacent_stages",
+      "sequence": [
+        {
+          "crop": "Maize",
+          "sowing": "April",
+          "sowing_months": [
+            4
+          ],
+          "tillage": "Deep tillage and Ridging",
+          "fertilization": "120–150 kg N,60–90 kg P,",
+          "irrigation": "4–5 irrigation",
+          "pest_management": "Insecticide used for stem borer and fall armyworm",
+          "harvest": "May to June"
+        },
+        {
+          "crop": "Moong/Mash been",
+          "sowing": "May to Jun",
+          "sowing_months": [
+            5,
+            6
+          ],
+          "tillage": "Deep tillage, harrow and single planking",
+          "fertilization": "20 kg N, 30 kg P",
+          "irrigation": "2 irrigation 1st for soaking and 2nd at flowering",
+          "pest_management": "Insecticide used for Pod borer, hairy caterpillar",
+          "harvest": "September to mid-October"
+        },
+        {
+          "crop": "Wheat",
+          "sowing": "Late October to Early November",
+          "sowing_months": [
+            10,
+            11
+          ],
+          "tillage": "Minimum tillage with seed drill",
+          "fertilization": "120–140 kg N, 50–80 kg P,",
+          "irrigation": "3–5 irrigation",
+          "pest_management": "Fungicide used for Aphid and rust",
+          "harvest": "Mid-April"
+        }
+      ]
+    },
+    {
+      "system": "Mix Cropping (Mix C)",
+      "from_crop": "Moong/Mash been",
+      "from_key": "moong mash been",
+      "to_crop": "Wheat",
+      "to_key": "wheat",
+      "to_sowing": "Late October to Early November",
+      "to_sowing_months": [
+        10,
+        11
+      ],
+      "transition_basis": "listed_adjacent_stages",
+      "sequence": [
+        {
+          "crop": "Maize",
+          "sowing": "April",
+          "sowing_months": [
+            4
+          ],
+          "tillage": "Deep tillage and Ridging",
+          "fertilization": "120–150 kg N,60–90 kg P,",
+          "irrigation": "4–5 irrigation",
+          "pest_management": "Insecticide used for stem borer and fall armyworm",
+          "harvest": "May to June"
+        },
+        {
+          "crop": "Moong/Mash been",
+          "sowing": "May to Jun",
+          "sowing_months": [
+            5,
+            6
+          ],
+          "tillage": "Deep tillage, harrow and single planking",
+          "fertilization": "20 kg N, 30 kg P",
+          "irrigation": "2 irrigation 1st for soaking and 2nd at flowering",
+          "pest_management": "Insecticide used for Pod borer, hairy caterpillar",
+          "harvest": "September to mid-October"
+        },
+        {
+          "crop": "Wheat",
+          "sowing": "Late October to Early November",
+          "sowing_months": [
+            10,
+            11
+          ],
+          "tillage": "Minimum tillage with seed drill",
+          "fertilization": "120–140 kg N, 50–80 kg P,",
+          "irrigation": "3–5 irrigation",
+          "pest_management": "Fungicide used for Aphid and rust",
+          "harvest": "Mid-April"
+        }
+      ]
+    },
+    {
+      "system": "Mix Cropping (Mix C)",
+      "from_crop": "Wheat",
+      "from_key": "wheat",
+      "to_crop": "Maize",
+      "to_key": "maize",
+      "to_sowing": "April",
+      "to_sowing_months": [
+        4
+      ],
+      "transition_basis": "assumed_cycle_wrap",
+      "sequence": [
+        {
+          "crop": "Maize",
+          "sowing": "April",
+          "sowing_months": [
+            4
+          ],
+          "tillage": "Deep tillage and Ridging",
+          "fertilization": "120–150 kg N,60–90 kg P,",
+          "irrigation": "4–5 irrigation",
+          "pest_management": "Insecticide used for stem borer and fall armyworm",
+          "harvest": "May to June"
+        },
+        {
+          "crop": "Moong/Mash been",
+          "sowing": "May to Jun",
+          "sowing_months": [
+            5,
+            6
+          ],
+          "tillage": "Deep tillage, harrow and single planking",
+          "fertilization": "20 kg N, 30 kg P",
+          "irrigation": "2 irrigation 1st for soaking and 2nd at flowering",
+          "pest_management": "Insecticide used for Pod borer, hairy caterpillar",
+          "harvest": "September to mid-October"
+        },
+        {
+          "crop": "Wheat",
+          "sowing": "Late October to Early November",
+          "sowing_months": [
+            10,
+            11
+          ],
+          "tillage": "Minimum tillage with seed drill",
+          "fertilization": "120–140 kg N, 50–80 kg P,",
+          "irrigation": "3–5 irrigation",
+          "pest_management": "Fungicide used for Aphid and rust",
+          "harvest": "Mid-April"
+        }
+      ]
+    },
+    {
+      "system": "Cotton-Wheat (C-W)",
+      "from_crop": "Cotton",
+      "from_key": "cotton",
+      "to_crop": "Wheat",
+      "to_key": "wheat",
+      "to_sowing": "1st – 15th November",
+      "to_sowing_months": [
+        11
+      ],
+      "transition_basis": "listed_adjacent_stages",
+      "sequence": [
+        {
+          "crop": "Cotton",
+          "sowing": "15 April to May",
+          "sowing_months": [
+            4,
+            5
+          ],
+          "tillage": "Deep plowing and ridges",
+          "fertilization": "150–180 kg N, 60–80 kg P, 50–70 kg K and 2kg boron",
+          "irrigation": "5–6 irrigation",
+          "pest_management": "Integrated pest management and insecticide were used for Pink bollworm and whitefly",
+          "harvest": "September to October"
+        },
+        {
+          "crop": "Wheat",
+          "sowing": "1st – 15th November",
+          "sowing_months": [
+            11
+          ],
+          "tillage": "Minimum tillage with seed drilling",
+          "fertilization": "",
+          "irrigation": "3–4 irrigation",
+          "pest_management": "Fungicide was used for aphid and rust control",
+          "harvest": "April to Early May"
+        }
+      ]
+    },
+    {
+      "system": "Cotton-Wheat (C-W)",
+      "from_crop": "Wheat",
+      "from_key": "wheat",
+      "to_crop": "Cotton",
+      "to_key": "cotton",
+      "to_sowing": "15 April to May",
+      "to_sowing_months": [
+        4,
+        5
+      ],
+      "transition_basis": "assumed_cycle_wrap",
+      "sequence": [
+        {
+          "crop": "Cotton",
+          "sowing": "15 April to May",
+          "sowing_months": [
+            4,
+            5
+          ],
+          "tillage": "Deep plowing and ridges",
+          "fertilization": "150–180 kg N, 60–80 kg P, 50–70 kg K and 2kg boron",
+          "irrigation": "5–6 irrigation",
+          "pest_management": "Integrated pest management and insecticide were used for Pink bollworm and whitefly",
+          "harvest": "September to October"
+        },
+        {
+          "crop": "Wheat",
+          "sowing": "1st – 15th November",
+          "sowing_months": [
+            11
+          ],
+          "tillage": "Minimum tillage with seed drilling",
+          "fertilization": "",
+          "irrigation": "3–4 irrigation",
+          "pest_management": "Fungicide was used for aphid and rust control",
+          "harvest": "April to Early May"
+        }
+      ]
+    }
+  ],
+  "location_id": "PK-OKARA-REGION-001",
+  "reference_scope": "Punjab, Pakistan",
+  "source_file": "Rotation practice table 1.csv",
+  "source_sha256": "07e2e7b7e3b1f0023919c039e7afcf04ffe1dcfd602a9c922db3d4e182bf8470",
+  "training_note": "Empirical transition frequencies from the location-mapped reference file Rotation practice table 1.csv. This reference corpus is not field-outcome training data and has not been validated as a farm-level predictive model."
+}

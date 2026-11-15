@@ -10,6 +10,13 @@ env/
 node_modules/
 frontend/node_modules/
 frontend/dist/
+!frontend/dist/
+frontend/dist/*
+!frontend/dist/index.html
+!frontend/dist/assets/
+frontend/dist/assets/*
+!frontend/dist/assets/index-*.js
+!frontend/dist/assets/index-*.css
 
 # Environment variables and credentials
 .env

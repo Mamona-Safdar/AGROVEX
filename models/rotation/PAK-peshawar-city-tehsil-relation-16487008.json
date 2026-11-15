@@ -1,0 +1,351 @@
+{
+  "model_name": "AGROVEX empirical crop-transition recommender",
+  "model_version": 1,
+  "model_type": "empirical transition-frequency model",
+  "region": "Peshawar City Tehsil, Peshawar District, Khyber Pakhtunkhwa, Pakistan",
+  "source": "peshawar_valley_rotation_practices.csv",
+  "cycle_assumption": "Listed system sequences repeat; last stage transitions to first stage.",
+  "training_system_count": 3,
+  "training_stage_count": 6,
+  "training_transition_count": 6,
+  "listed_adjacent_transition_count": 3,
+  "assumed_cycle_wrap_count": 3,
+  "destination_crop_counts": {
+    "maize": 2,
+    "wheat": 2,
+    "lentil": 1,
+    "mash bean": 1
+  },
+  "edge_counts": {
+    "wheat|||maize": 1,
+    "maize|||wheat": 1,
+    "lentil|||maize": 1,
+    "maize|||lentil": 1,
+    "mash bean|||wheat": 1,
+    "wheat|||mash bean": 1
+  },
+  "systems": [
+    {
+      "system": "Peshawar research farm Wheat–Maize",
+      "sequence": [
+        {
+          "crop": "Wheat",
+          "sowing": "First week of November",
+          "sowing_months": [
+            11
+          ],
+          "tillage": "Hand-drill at 5 cm",
+          "fertilization": "120 kg N/ha; fertilizer treatment varied in trial",
+          "irrigation": "Canal water as needed",
+          "pest_management": "Not reported",
+          "harvest": "Middle of May"
+        },
+        {
+          "crop": "Maize",
+          "sowing": "First week of June",
+          "sowing_months": [
+            6
+          ],
+          "tillage": "Hand-drill at 5 cm",
+          "fertilization": "160 kg N/ha; fertilizer treatment varied in trial",
+          "irrigation": "Canal water as needed",
+          "pest_management": "Not reported",
+          "harvest": "First week of September"
+        }
+      ]
+    },
+    {
+      "system": "Peshawar research farm Lentil–Maize",
+      "sequence": [
+        {
+          "crop": "Lentil",
+          "sowing": "First week of November",
+          "sowing_months": [
+            11
+          ],
+          "tillage": "Hand-drill at 5 cm",
+          "fertilization": "25 kg N/ha starter dose",
+          "irrigation": "Canal water as needed",
+          "pest_management": "Not reported",
+          "harvest": "Middle of May"
+        },
+        {
+          "crop": "Maize",
+          "sowing": "First week of June",
+          "sowing_months": [
+            6
+          ],
+          "tillage": "Hand-drill at 5 cm",
+          "fertilization": "160 kg N/ha; fertilizer treatment varied in trial",
+          "irrigation": "Canal water as needed",
+          "pest_management": "Not reported",
+          "harvest": "First week of September"
+        }
+      ]
+    },
+    {
+      "system": "Peshawar research farm Mash-bean–Wheat",
+      "sequence": [
+        {
+          "crop": "Mash bean",
+          "sowing": "First week of June",
+          "sowing_months": [
+            6
+          ],
+          "tillage": "Hand-drill at 5 cm",
+          "fertilization": "25 kg N/ha starter dose",
+          "irrigation": "Canal water as needed",
+          "pest_management": "Not reported",
+          "harvest": "First week of September"
+        },
+        {
+          "crop": "Wheat",
+          "sowing": "First week of November",
+          "sowing_months": [
+            11
+          ],
+          "tillage": "Hand-drill at 5 cm",
+          "fertilization": "120 kg N/ha; fertilizer treatment varied in trial",
+          "irrigation": "Canal water as needed",
+          "pest_management": "Not reported",
+          "harvest": "Middle of May"
+        }
+      ]
+    }
+  ],
+  "transitions": [
+    {
+      "system": "Peshawar research farm Wheat–Maize",
+      "from_crop": "Wheat",
+      "from_key": "wheat",
+      "to_crop": "Maize",
+      "to_key": "maize",
+      "to_sowing": "First week of June",
+      "to_sowing_months": [
+        6
+      ],
+      "transition_basis": "listed_adjacent_stages",
+      "sequence": [
+        {
+          "crop": "Wheat",
+          "sowing": "First week of November",
+          "sowing_months": [
+            11
+          ],
+          "tillage": "Hand-drill at 5 cm",
+          "fertilization": "120 kg N/ha; fertilizer treatment varied in trial",
+          "irrigation": "Canal water as needed",
+          "pest_management": "Not reported",
+          "harvest": "Middle of May"
+        },
+        {
+          "crop": "Maize",
+          "sowing": "First week of June",
+          "sowing_months": [
+            6
+          ],
+          "tillage": "Hand-drill at 5 cm",
+          "fertilization": "160 kg N/ha; fertilizer treatment varied in trial",
+          "irrigation": "Canal water as needed",
+          "pest_management": "Not reported",
+          "harvest": "First week of September"
+        }
+      ]
+    },
+    {
+      "system": "Peshawar research farm Wheat–Maize",
+      "from_crop": "Maize",
+      "from_key": "maize",
+      "to_crop": "Wheat",
+      "to_key": "wheat",
+      "to_sowing": "First week of November",
+      "to_sowing_months": [
+        11
+      ],
+      "transition_basis": "assumed_cycle_wrap",
+      "sequence": [
+        {
+          "crop": "Wheat",
+          "sowing": "First week of November",
+          "sowing_months": [
+            11
+          ],
+          "tillage": "Hand-drill at 5 cm",
+          "fertilization": "120 kg N/ha; fertilizer treatment varied in trial",
+          "irrigation": "Canal water as needed",
+          "pest_management": "Not reported",
+          "harvest": "Middle of May"
+        },
+        {
+          "crop": "Maize",
+          "sowing": "First week of June",
+          "sowing_months": [
+            6
+          ],
+          "tillage": "Hand-drill at 5 cm",
+          "fertilization": "160 kg N/ha; fertilizer treatment varied in trial",
+          "irrigation": "Canal water as needed",
+          "pest_management": "Not reported",
+          "harvest": "First week of September"
+        }
+      ]
+    },
+    {
+      "system": "Peshawar research farm Lentil–Maize",
+      "from_crop": "Lentil",
+      "from_key": "lentil",
+      "to_crop": "Maize",
+      "to_key": "maize",
+      "to_sowing": "First week of June",
+      "to_sowing_months": [
+        6
+      ],
+      "transition_basis": "listed_adjacent_stages",
+      "sequence": [
+        {
+          "crop": "Lentil",
+          "sowing": "First week of November",
+          "sowing_months": [
+            11
+          ],
+          "tillage": "Hand-drill at 5 cm",
+          "fertilization": "25 kg N/ha starter dose",
+          "irrigation": "Canal water as needed",
+          "pest_management": "Not reported",
+          "harvest": "Middle of May"
+        },
+        {
+          "crop": "Maize",
+          "sowing": "First week of June",
+          "sowing_months": [
+            6
+          ],
+          "tillage": "Hand-drill at 5 cm",
+          "fertilization": "160 kg N/ha; fertilizer treatment varied in trial",
+          "irrigation": "Canal water as needed",
+          "pest_management": "Not reported",
+          "harvest": "First week of September"
+        }
+      ]
+    },
+    {
+      "system": "Peshawar research farm Lentil–Maize",
+      "from_crop": "Maize",
+      "from_key": "maize",
+      "to_crop": "Lentil",
+      "to_key": "lentil",
+      "to_sowing": "First week of November",
+      "to_sowing_months": [
+        11
+      ],
+      "transition_basis": "assumed_cycle_wrap",
+      "sequence": [
+        {
+          "crop": "Lentil",
+          "sowing": "First week of November",
+          "sowing_months": [
+            11
+          ],
+          "tillage": "Hand-drill at 5 cm",
+          "fertilization": "25 kg N/ha starter dose",
+          "irrigation": "Canal water as needed",
+          "pest_management": "Not reported",
+          "harvest": "Middle of May"
+        },
+        {
+          "crop": "Maize",
+          "sowing": "First week of June",
+          "sowing_months": [
+            6
+          ],
+          "tillage": "Hand-drill at 5 cm",
+          "fertilization": "160 kg N/ha; fertilizer treatment varied in trial",
+          "irrigation": "Canal water as needed",
+          "pest_management": "Not reported",
+          "harvest": "First week of September"
+        }
+      ]
+    },
+    {
+      "system": "Peshawar research farm Mash-bean–Wheat",
+      "from_crop": "Mash bean",
+      "from_key": "mash bean",
+      "to_crop": "Wheat",
+      "to_key": "wheat",
+      "to_sowing": "First week of November",
+      "to_sowing_months": [
+        11
+      ],
+      "transition_basis": "listed_adjacent_stages",
+      "sequence": [
+        {
+          "crop": "Mash bean",
+          "sowing": "First week of June",
+          "sowing_months": [
+            6
+          ],
+          "tillage": "Hand-drill at 5 cm",
+          "fertilization": "25 kg N/ha starter dose",
+          "irrigation": "Canal water as needed",
+          "pest_management": "Not reported",
+          "harvest": "First week of September"
+        },
+        {
+          "crop": "Wheat",
+          "sowing": "First week of November",
+          "sowing_months": [
+            11
+          ],
+          "tillage": "Hand-drill at 5 cm",
+          "fertilization": "120 kg N/ha; fertilizer treatment varied in trial",
+          "irrigation": "Canal water as needed",
+          "pest_management": "Not reported",
+          "harvest": "Middle of May"
+        }
+      ]
+    },
+    {
+      "system": "Peshawar research farm Mash-bean–Wheat",
+      "from_crop": "Wheat",
+      "from_key": "wheat",
+      "to_crop": "Mash bean",
+      "to_key": "mash bean",
+      "to_sowing": "First week of June",
+      "to_sowing_months": [
+        6
+      ],
+      "transition_basis": "assumed_cycle_wrap",
+      "sequence": [
+        {
+          "crop": "Mash bean",
+          "sowing": "First week of June",
+          "sowing_months": [
+            6
+          ],
+          "tillage": "Hand-drill at 5 cm",
+          "fertilization": "25 kg N/ha starter dose",
+          "irrigation": "Canal water as needed",
+          "pest_management": "Not reported",
+          "harvest": "First week of September"
+        },
+        {
+          "crop": "Wheat",
+          "sowing": "First week of November",
+          "sowing_months": [
+            11
+          ],
+          "tillage": "Hand-drill at 5 cm",
+          "fertilization": "120 kg N/ha; fertilizer treatment varied in trial",
+          "irrigation": "Canal water as needed",
+          "pest_management": "Not reported",
+          "harvest": "Middle of May"
+        }
+      ]
+    }
+  ],
+  "location_id": "PAK-peshawar-city-tehsil-relation-16487008",
+  "reference_scope": "Peshawar Valley research-farm sequences",
+  "source_file": "peshawar_valley_rotation_practices.csv",
+  "source_sha256": "17a39304065247544d105a107817eecb31ccf2daff259956ab1c6bb77755be2d",
+  "training_note": "Empirical transition frequencies from the location-mapped reference file peshawar_valley_rotation_practices.csv. This reference corpus is not field-outcome training data and has not been validated as a farm-level predictive model."
+}

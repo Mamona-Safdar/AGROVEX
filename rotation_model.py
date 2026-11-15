@@ -1,9 +1,8 @@
 """Small, explainable transition model trained from AGROVEX rotation practice rows.
 
-This model learns empirical crop-to-crop transition counts from the documented
-systems. It is intentionally not a neural model: the current source has five
-systems, so a high-capacity sequence learner would overfit and have no meaningful
-held-out validation set.
+This model learns empirical crop-to-crop transition counts from a location-mapped
+reference table. It is intentionally not a neural model; the available reference
+corpora are small and do not provide farm-season outcome labels.
 """
 from __future__ import annotations
 
@@ -31,7 +30,7 @@ def _crop_key(value: str) -> str:
     return " ".join(re.findall(r"[a-z0-9]+", value))
 
 
-def fit_rotation_model(rotation_table) -> dict[str, Any]:
+def fit_rotation_model(rotation_table, *, location_label: str = "", source_name: str = "") -> dict[str, Any]:
     """Fit an empirical transition-frequency model from the practice workbook."""
     table = rotation_table.fillna("")
     systems: list[dict[str, Any]] = []
@@ -94,8 +93,8 @@ def fit_rotation_model(rotation_table) -> dict[str, Any]:
         "model_name": "AGROVEX empirical crop-transition recommender",
         "model_version": 1,
         "model_type": "empirical transition-frequency model",
-        "region": "Okara, Punjab, Pakistan",
-        "source": "Rotation practice table 1.csv",
+        "region": location_label,
+        "source": source_name,
         "cycle_assumption": "Listed system sequences repeat; last stage transitions to first stage.",
         "training_system_count": len(systems),
         "training_stage_count": sum(len(system["sequence"]) for system in systems),
