@@ -1,0 +1,2 @@
+location_id,country,country_code_iso3,administrative_region,district,locality,latitude,longitude,location_type,agro_ecological_zone,elevation_m,irrigation_context,timezone,coordinate_source,coordinate_verification_status,status
+PK-OKARA-REGION-001,Pakistan,PAK,Punjab,Okara,Okara,30.8091281,73.4493301,representative_agricultural_region,,,,Asia/Karachi,"OpenStreetMap Nominatim Search API place result, rechecked 2026-11-15; coordinate is an Okara city reference, not a farm measurement (ODbL attribution: OpenStreetMap contributors)",verified_place_reference,active

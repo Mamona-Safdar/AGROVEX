@@ -1,0 +1,54 @@
+{
+  "schema_version": "1.0",
+  "source_aliases": {
+    "nasa_power": "nasa_power_daily",
+    "soilgrids_wcs": "soilgrids"
+  },
+  "implemented_collectors": [
+    "nasa_power_daily",
+    "soilgrids",
+    "wosis"
+  ],
+  "collector_modules": {
+    "nasa_power_daily": "agrovex_pipeline.sources.nasa_power:collect",
+    "soilgrids": "agrovex_pipeline.sources.soilgrids_wcs:collect",
+    "wosis": "agrovex_pipeline.sources.wosis_wfs:collect"
+  },
+  "soilgrids_wcs": {
+    "endpoint": "https://maps.isric.org/mapserv?map=%2Fmap%2Fclay.map",
+    "coverage_id": "clay_0-5cm_mean",
+    "property": "clay",
+    "depth_top_cm": 0,
+    "depth_bottom_cm": 5,
+    "quantile": "mean",
+    "spatial_resolution_m": 250,
+    "data_type": "prediction",
+    "expected_standardized_unit": null,
+    "maximum_pixels": 128
+  },
+  "wosis_wfs": {
+    "endpoint": "https://maps.isric.org/mapserv?map=%2Fmap%2Fwosis_latest.map",
+    "version": "2.0.0",
+    "feature_type": "ms:wosis_latest_clay",
+    "property": "soil_clay_fraction",
+    "original_unit": "g/100g",
+    "standardized_unit": "g/100g",
+    "spatial_resolution": "Point observation; retain per-profile positional_uncertainty",
+    "radius_degrees": 1.0,
+    "maximum_features": 100,
+    "maximum_pages": 5,
+    "pagination_supported": true
+  },
+  "manual_import_categories": [
+    "climate",
+    "soil",
+    "crop_reference",
+    "crop_calendar",
+    "agricultural_statistics",
+    "water",
+    "rotation"
+  ],
+  "excluded_from_collection": [
+    "osm_nominatim_location_lookup"
+  ]
+}
