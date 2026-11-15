@@ -1,0 +1,40 @@
+﻿Soil properties,Soil status ranges,G-W,R-W,F-G/W,Mix C,C-W
+Texture,Sandy loam (%),64.1,-,78.3,-,-
+Texture,Sandy (%),–,–,16.7,–,–
+Texture,Sandy clay loam (%),30.8,14.7,5,36.6,2.6
+Texture,Loam (%),5.1,,–,15.3,2.6
+Texture,Clay loam (%),–,84,–,9.2,1.3
+Texture,Silt loam (%),–,1.3,–,19.8,84.4
+Texture,Silt clay loam (%),–,–,–,19.1,9.1
+pH,"Acidic
+(< 6.5)",–,–,–,–,–
+pH,"Neutral
+(6.5–7.5)",–,–,–,–,–
+pH,"Alkaline
+(> 7.5)",100,100,100,100,100
+Ec,"Suitable
+(≤ 1.5) dS/m",100,67.5,100,67.2,53.2
+Ec,"Marginal
+(1.5–2.7) dS/m",–,32.5,–,32.8,44.2
+Ec,Unsuitable (> 2.7) dS/m,–,–,–,–,2.6
+OM,"Low
+(≤ 0.85) %",100,100,100,96.9,100
+OM,"Medium
+(0.86–1.29) %",–,–,–,3.1,–
+OM,"Adequate
+(> 1.29) %",–,–,–,–,–
+TN,"Low
+(< 0.02) %",31.6,10.6,93.3,26.7,32.5
+TN,Medium (0.021–0.04) %,68.4,89.4,6.7,73.3,67.5
+TN,Adequate (> 0.04) %,–,–,–,–,–
+AvP,"Low
+(≤ 7) mg/kg",100,96.7,100,95.4,98.7
+AvP,"Medium
+(7–11) mg/kg",–,3.3,–,4.6,1.3
+AvP,"Adequate
+(> 11) mg/kg",–,–,–,–,–
+ExK,"Low
+(≤ 60) mg/kg",–,–,20,–,–
+ExK,"Medium
+(61–120) mg/kg",78.5,46.3,80,53.4,58.4
+ExK,Adequate (121–180) mg/kg,21.5,53.7,–,46.6,41.6

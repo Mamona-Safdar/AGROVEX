@@ -4,6 +4,8 @@ This is a transparent rules-based shortlist, not a supervised ML model or yield 
 """
 from __future__ import annotations
 
+import hashlib
+import json
 from pathlib import Path
 from typing import Literal
 
@@ -11,8 +13,10 @@ import pandas as pd
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
+from rotation_model import fit_rotation_model, predict_rotation
 
 ROOT = Path(__file__).resolve().parent
+ROTATION_MODEL_FILE = ROOT / "agrovex_rotation_model.json"
 MONTHS = [
     "January", "February", "March", "April", "May", "June",
     "July", "August", "September", "October", "November", "December",
@@ -24,6 +28,9 @@ DATA_FILES = {
     "calendar": ROOT / "agrovex_crop_calendar_monthly.csv",
     "climate": ROOT / "okara_nasa_power_yearly_monthly_2016_2025.csv",
     "soil": ROOT / "okara_soil_depth_summary.csv",
+    "rotation": ROOT / "Rotation practice table 1.csv",
+    "soil_statistics": ROOT / "Soil statistics table 3.csv",
+    "soil_suitability": ROOT / "Soil suitability table 2.csv",
 }
 
 # Calendar-to-norm aliases are explicit because source crop names do not all match.
@@ -126,7 +133,10 @@ def recommendation_for(payload: RecommendationRequest) -> dict:
 
     try:
         requirements, calendar, climate, soil = load_project_data()
-    except (OSError, pd.errors.ParserError) as exc:
+        rotation_table = pd.read_csv(DATA_FILES["rotation"])
+        soil_stats = pd.read_csv(DATA_FILES["soil_statistics"], header=None)
+        soil_suitability = pd.read_csv(DATA_FILES["soil_suitability"])
+    except (OSError, ImportError, pd.errors.ParserError, ValueError) as exc:
         raise RuntimeError(f"Could not load AGROVEX data: {exc}") from exc
 
     climate_normals = climate.groupby("MONTH", as_index=False).agg(AVG_TEMP=("AVG_TEMP", "mean"))
@@ -200,7 +210,7 @@ def recommendation_for(payload: RecommendationRequest) -> dict:
         if payload.irrigation in {"Rain-fed / limited", "Not sure"}:
             cautions.append("Water adequacy was not scored; verify irrigation and crop water demand locally")
         if payload.previous_crop.strip():
-            cautions.append(f"Previous crop reported as {payload.previous_crop.strip()}; rotation/plant-disease effects are not modeled")
+            cautions.append(f"Previous crop reported as {payload.previous_crop.strip()}; rotation suggestions below use the supplied practice table")
 
         ranked.append({
             "crop": req["CROP"],
@@ -223,9 +233,13 @@ def recommendation_for(payload: RecommendationRequest) -> dict:
             "under the provided inputs. This is not a validated yield or profit prediction."
         )
 
+    rotation_model = load_rotation_model(rotation_table)
+    rotations = build_rotation_guidance(rotation_model, soil_stats, soil_suitability,
+                                        payload.previous_crop.strip(), month_name, selected_texture)
     warnings = [
         "Prototype ranking uses source crop norms, a regional calendar, gridded climate normals, and modeled soil estimates.",
         "Not trained or validated against Okara farm outcomes; scores are relative screening indices, not probabilities.",
+        "Rotation and soil-system tables describe reference cropping systems, not guaranteed field outcomes.",
         "Water requirement periods and EC interpretation are unverified and are not scored.",
     ]
     return {
@@ -236,13 +250,118 @@ def recommendation_for(payload: RecommendationRequest) -> dict:
         "irrigation": payload.irrigation,
         "summary": summary,
         "recommendations": ranked,
+        "rotation_guidance": rotations,
+        "rotation_model_info": {
+            "type": rotation_model["model_type"],
+            "training_system_count": rotation_model["training_system_count"],
+            "training_transition_count": rotation_model["training_transition_count"],
+            "listed_adjacent_transition_count": rotation_model["listed_adjacent_transition_count"],
+            "assumed_cycle_wrap_count": rotation_model["assumed_cycle_wrap_count"],
+        },
         "warnings": warnings,
     }
 
 
+def load_rotation_model(rotation_table: pd.DataFrame) -> dict:
+    """Load the trained artifact when it matches the source; otherwise fit in memory."""
+    source_hash = hashlib.sha256(DATA_FILES["rotation"].read_bytes()).hexdigest()
+    if ROTATION_MODEL_FILE.is_file():
+        try:
+            artifact = json.loads(ROTATION_MODEL_FILE.read_text(encoding="utf-8"))
+            if artifact.get("source_sha256") == source_hash:
+                return artifact
+        except (OSError, json.JSONDecodeError):
+            pass
+    model = fit_rotation_model(rotation_table)
+    model["source_sha256"] = source_hash
+    return model
+
+
+def build_rotation_guidance(rotation_model: dict, soil_stats: pd.DataFrame,
+                           soil_suitability: pd.DataFrame, previous_crop: str,
+                           planting_month: str, soil_texture: str) -> list[dict]:
+    """Add system-level soil context to trained transition-model predictions."""
+    texture_shares = {
+        system["system"]: share
+        for system in rotation_model.get("systems", [])
+        if (share := soil_texture_system_share(system["system"], soil_texture, soil_suitability)) is not None
+    }
+    results = predict_rotation(rotation_model, previous_crop, planting_month,
+                               soil_texture=soil_texture, texture_evidence_shares=texture_shares)
+    for item in results:
+        item["soil_profile"] = soil_system_profile(item["system"], soil_stats)
+        item["soil_suitability"] = soil_system_suitability(item["system"], soil_suitability)
+        item["note"] = "Reference practice sequence; confirm field, water, market, and variety conditions locally."
+    return results
+
+
+def soil_texture_system_share(system: str, soil_texture: str, table: pd.DataFrame) -> float | None:
+    """Read source share for a matching texture category; used as contextual tie-break only."""
+    if table.empty or not soil_texture or soil_texture.casefold() in {"use okara estimate", "other / unsure", "unknown"}:
+        return None
+    headers = [str(value).strip() for value in table.columns]
+    abbrev = system.rsplit("(", 1)[-1].rstrip(") ").strip().casefold() if "(" in system else ""
+    column = next((i for i, value in enumerate(headers)
+                   if value.casefold() == system.casefold() or (abbrev and value.casefold() == abbrev)), None)
+    if column is None:
+        return None
+    normalized_texture = " ".join(soil_texture.casefold().replace("%", " ").split())
+    for _, row in table.iterrows():
+        prop = str(row.iloc[0]).strip().casefold()
+        status = str(row.iloc[1]).casefold().replace("(%)", " ").replace("%", " ")
+        status = " ".join(status.split())
+        if prop == "texture" and normalized_texture == status:
+            value = pd.to_numeric(row.iloc[column], errors="coerce")
+            return float(value) if pd.notna(value) else None
+    return None
+
+
+def soil_system_profile(system: str, table: pd.DataFrame) -> dict:
+    if table.empty:
+        return {}
+    # System names in the workbook are labels in the first column; profile values
+    # are surfaced as the published mean row for that system.
+    target = system.casefold().split(" n =")[0].split("(")[0].strip()
+    section = None
+    for _, row in table.iterrows():
+        first = str(row.iloc[0]).strip()
+        if first and first.casefold() != "nan":
+            section = first
+        if str(row.iloc[1]).strip().casefold() == "mean" and section and target in section.casefold():
+            values = [row.iloc[index] for index in range(2, min(len(row), 8))]
+            values = [value.item() if hasattr(value, "item") else value for value in values]
+            values += [None] * (6 - len(values))
+            return dict(zip(("pH", "EC", "OM_pct", "TN_pct", "available_P_mg_kg", "exchangeable_K_mg_kg"), values))
+    return {}
+
+
+def soil_system_suitability(system: str, table: pd.DataFrame) -> list[dict]:
+    if table.empty:
+        return []
+    headers = [str(value).strip() for value in table.columns]
+    abbrev = system.rsplit("(", 1)[-1].rstrip(") ").strip().casefold() if "(" in system else ""
+    column = next((i for i, value in enumerate(headers)
+                   if value.casefold() == system.casefold() or (abbrev and value.casefold() == abbrev)), None)
+    if column is None:
+        return []
+    entries = []
+    last_property = ""
+    for _, row in table.iterrows():
+        prop = str(row.iloc[0]).strip()
+        if prop and prop.casefold() != "nan":
+            last_property = prop
+        else:
+            prop = last_property
+        status = str(row.iloc[1]).replace("\n", " ").strip()
+        value = pd.to_numeric(row.iloc[column], errors="coerce")
+        if prop and status and status.casefold() != "nan" and pd.notna(value):
+            entries.append({"property": prop, "status": status, "share_percent": str(value)})
+    return entries
+
+
 @app.get("/api/health")
 def health():
-    return {"status": "ok", "location": "Okara, Punjab, Pakistan", "model_type": "rule-based screening"}
+    return {"status": "ok", "location": "Okara, Punjab, Pakistan", "model_type": "rules-based crop screening with empirical rotation transitions"}
 
 
 @app.get("/api/options")

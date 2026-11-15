@@ -1,0 +1,30 @@
+﻿Cropping systems,Descriptive statistic,pH,EC,"OM
+%","TN
+%","Avb P
+mg/kg","Ext K
+mg/kg"
+Groundnut-Wheat N = 79,Minimum,7.5,0.45,0.14,0.004,1.65,62.7
+Groundnut-Wheat N = 79,Maximum,8.49,1.01,0.64,0.039,3.31,126.76
+Groundnut-Wheat N = 79,Mean,8.11,0.66,0.33,0.019,2.09,95.33
+Groundnut-Wheat N = 79,Std. Dev,0.5,0.18,0.14,0.01,0.9,49.33
+Groundnut-Wheat N = 79,CV %,6.17,27.8,42.81,52.58,43.05,51.75
+Rice–Wheat N = 123,Minimum,8.09,1.08,0.21,0.008,3.27,78.06
+Rice–Wheat N = 123,Maximum,8.59,2.22,0.78,0.05,6.69,209.3
+Rice–Wheat N = 123,Mean,8.37,1.48,0.5,0.027,4.97,148.39
+Rice–Wheat N = 123,Std. Dev,0.35,0.48,0.11,0.008,0.86,55.93
+Rice–Wheat N = 123,CV %,4.18,32.2,22.55,28.23,17.3,37.69
+Fallow-Gram/Wheat N = 60,Minimum,7.6,0.09,0.1,0.003,1.4,56.6
+Fallow-Gram/Wheat N = 60,Maximum,8.29,1.05,0.53,0.03,2.98,88.53
+Fallow-Gram/Wheat N = 60,Mean,8,0.37,0.24,0.01,1.96,71.07
+Fallow-Gram/Wheat N = 60,Std. Dev,0.44,0.19,0.11,0.005,0.41,11.1
+Fallow-Gram/Wheat N = 60,CV %,5.55,50.2,46.89,53.17,21.03,15.62
+Mix Cropping N = 131,Minimum,7.72,0.69,0.26,0.01,3.47,75.43
+Mix Cropping N = 131,Maximum,8.55,2.6,0.85,0.054,7.2,176.16
+Mix Cropping N = 131,Mean,8.23,1.37,0.57,0.03,5.36,127.28
+Mix Cropping N = 131,Std. Dev,0.46,0.47,0.13,0.011,0.9,40.66
+Mix Cropping N = 131,CV %,5.57,34,22.81,39.34,17.4,31.95
+Cotton-Wheat N = 77,Minimum,7.87,0.73,0.18,0.009,3.17,69.13
+Cotton-Wheat N = 77,Maximum,8.51,2.73,0.84,0.05,7.04,153.1
+Cotton-Wheat N = 77,Mean,8.3,1.57,0.45,0.024,5.05,112.2
+Cotton-Wheat N = 77,Std. Dev,0.44,0.77,0.13,0.008,1,42.18
+Cotton-Wheat N = 77,CV %,5.25,48.8,28.44,32.13,19.8,37.59
